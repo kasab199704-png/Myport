@@ -12,6 +12,7 @@ description: ออกแบบ/ปรับหน้าตาแอป Myport (
 - ข้อมูลพอร์ตอยู่ใน `localStorage` ของเครื่องผู้ใช้เท่านั้น (`myPortfolio.v1`) — **repo เป็นสาธารณะ ห้ามใส่ข้อมูลพอร์ตจริงในโค้ด/ภาพที่ commit**
 - `market.json` บอทเขียนให้ทุกเช้า (ข้อมูลตลาดสาธารณะ) อย่าแก้มือ: `today` (ความเครียด, แนวโน้ม W/D), `risk` (vol/corr, เหตุการณ์จริง, vol_scale), `assets` (กติกามวลชน→CDC), `stocks` (ผลคัดหุ้น)
 - ราคาสด BTC/ทอง (PAXG) จาก Binance WebSocket, ค่าเงินจาก open.er-api.com
+- หน้าพอร์ตแบ่ง 4 ชั้น (3x4 ลุงโฉลก): 🏦 Store (ทอง, BTC, หุ้นปันผล, กบข.) · 📈 Invest (`S.layers.invest` หุ้นเติบโต ราคา/สีจาก `MK.growth`) · 🚦 เขียวแดง (`S.layers.trend` ทุน/มูลค่า + สัญญาณจาก `MK.trend_assets`) · 🎲 Spec (`S.layers.spec` + สมุดบันทึกเทรด `journal`); สี token `--l-store --l-invest --l-trend --l-spec`; DCA = เติมสำรอง → แบ่ง `S.layers.split` (ค่าเริ่ม 40/40/20)
 - แท็บล่าง: 🧭 วันนี้ · 📊 พอร์ต · 🎯 แผน/DCA · 💰 เงินเดือน (`showTab`, `renderToday`, `render`, `renderPlan`, `renderSalary`)
 - **แก้ทุกครั้งต้องเพิ่ม `APP_VERSION`** (รูปแบบ `YYYY.MM.DD-n`) ไม่งั้นมือถือยังแสดงหน้าเก่า
 - โหมดซ่อนยอดเงิน: ตัวเลขเงินต้องมี class `money` (body.hide จะเบลอ)
