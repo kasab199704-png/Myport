@@ -114,6 +114,24 @@ h2{font-size:14px;color:var(--muted);font-weight:500;margin:22px 4px 8px}
 .sec{display:flex;justify-content:space-between;align-items:baseline}
 .sec h2{margin-right:auto}
 .sec .small{margin:22px 4px 8px}
+/* horoscope page (ข้อมูลดวงอยู่ในเครื่องนี้เท่านั้น) */
+.hz-stars{color:var(--accent);letter-spacing:1px;white-space:nowrap;font-size:14px}
+.hz-big{font-size:24px;font-weight:700;line-height:1.3;margin:4px 0 2px}
+.hz-rows{margin-top:10px;display:grid;gap:8px;font-size:14px;line-height:1.55}
+.hz-rows div{display:grid;grid-template-columns:22px 1fr;gap:6px}
+.hz-rows b{display:block;font-size:12.5px;color:var(--muted);font-weight:600}
+.hz-years{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;scrollbar-width:none}
+.hz-years button{flex:none;min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:20px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
+.hz-years button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.hz-m .hz-n{min-width:46px;max-width:72px;flex:none;text-align:center;font-weight:700;font-size:15px;line-height:1.15}
+.hz-m .hz-n small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.hz-m .hz-d{display:none;margin:4px 0 2px}
+.hz-m.open .hz-d{display:grid}
+.hz-m.key .hz-n{color:var(--accent)}
+.tag.key{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.hz-tr{border-left:3px solid var(--accent)}
+details.card summary{list-style:none;display:flex;justify-content:space-between;font-weight:600}
+details.card summary::-webkit-details-marker{display:none}
 /* plan page */
 .bar2{position:relative;height:8px;background:var(--card2);border-radius:4px;margin-top:6px}
 .bar2 div{height:100%;border-radius:4px}
@@ -275,11 +293,13 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
 <div id="pageToday" hidden></div>
 <div id="pageSalary" hidden></div>
 <div id="pagePlan" hidden></div>
+<div id="pageHoro" hidden></div>
 </div>
 <nav class="tabs">
   <button data-tab="today"><span class="ti">🧭</span>วันนี้</button>
   <button data-tab="port" class="on"><span class="ti">📊</span>พอร์ต</button>
   <button data-tab="salary"><span class="ti">💰</span>เงินเดือน</button>
+  <button data-tab="horo"><span class="ti">🔮</span>ดวง</button>
 </nav>
 
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
@@ -301,7 +321,7 @@ const DEFAULT = {
   reserveGoal:60000,
   jars:[{name:"รถ",balance:0,goal:0},{name:"เที่ยว",balance:0,goal:0},{name:"ของใช้",balance:0,goal:0}],
   fxManual:0, hidden:false, tab:"port", salary:{months:{}},
-  plan:null, dca:[], layers:null
+  plan:null, dca:[], layers:null, horo:null, horoYear:""
 };
 /* ชั้นพอร์ต 3x4: Store / Invest / เขียวแดง / Spec (ข้อมูลอยู่ในเครื่องนี้เท่านั้น) */
 /* เป้าสัดส่วนชั้น (แกน-ดาวบริวาร): Store เป็นแกน รวม กบข. · Spec เท่าที่ยอมเสียหมดได้ — ค่าเริ่มต้น แก้ได้ในหน้าแผน */
@@ -313,7 +333,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.11.29-2";
+const APP_VERSION = "2026.11.30-1";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -1411,22 +1431,128 @@ $("pageSalary").addEventListener("click",ev=>{
   if(a==="exp"){const e=m.expenses.find(x=>x.id===id); if(e) expenseSheet(m,e); return;}
 });
 
-function refresh(){ ensure(); render(); if(S.tab==="salary") renderSalary(); if(S.tab==="plan") renderPlan(); if(S.tab==="today") renderToday(); }
+/* ---------- ดวง (ปฏิทินดวงรายเดือน) ----------
+   ข้อมูลดวงเป็นเรื่องส่วนตัว: ไม่อยู่ในโค้ด (repo สาธารณะ) ผู้ใช้วาง HTML ปฏิทินดวงเอง แอปแยกเป็นข้อมูลแล้วเก็บใน S.horo (เครื่องนี้เท่านั้น)
+   ไม่รันสคริปต์ที่วางมา: อ่านเฉพาะข้อความ และแปลง object ใน const data เป็น JSON เอง */
+const TH_MON = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+function grabBlock(src, from, open, close){        /* ตัด {...} หรือ `...` ที่สมดุล ข้ามสตริง */
+  let i=src.indexOf(open,from); if(i<0) return null; let d=0, q="";
+  if(open===close){ for(let j=i+1;j<src.length;j++){ if(src[j]==="\\"){j++;continue;} if(src[j]===open) return src.slice(i,j+1); } return null; }
+  for(let j=i;j<src.length;j++){ const c=src[j];
+    if(q){ if(c==="\\"){j++;continue;} if(c===q) q=""; continue; }
+    if(c==='"'||c==="'"||c==="`"){ q=c; continue; }
+    if(c===open) d++; else if(c===close && --d===0) return src.slice(i,j+1);
+  } return null;
+}
+function js2json(src){                              /* object literal (คีย์ไม่มีเครื่องหมายคำพูด) → JSON */
+  let o="", i=0; const n=src.length;
+  while(i<n){ const c=src[i];
+    if(c==='"'||c==="'"){ let j=i+1, t="";
+      while(j<n && src[j]!==c){ if(src[j]==="\\"){ const e=src[j+1]; t+=e==="n"?"\n":e; j+=2; continue; } t+=src[j]; j++; }
+      o+=JSON.stringify(t); i=j+1; continue; }
+    if(c==="/"&&src[i+1]==="/"){ while(i<n&&src[i]!=="\n") i++; continue; }
+    if(/[A-Za-z_$]/.test(c)){ let j=i; while(j<n&&/[\w$]/.test(src[j])) j++; const w=src.slice(i,j);
+      let k=j; while(k<n&&/\s/.test(src[k])) k++;
+      o+= src[k]===":" ? JSON.stringify(w) : w; i=j; continue; }
+    if(c===","){ let k=i+1; while(k<n&&/\s/.test(src[k])) k++; if(src[k]==="}"||src[k]==="]"){ i++; continue; } }
+    o+=c; i++;
+  } return JSON.parse(o);
+}
+function parseHoro(html){
+  const doc=new DOMParser().parseFromString(html,"text/html"), tx=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
+  const code=[...doc.querySelectorAll("script")].map(s=>s.textContent).join("\n");
+  const at=code.search(/\bdata\s*=\s*\{/); if(at<0) throw new Error("ไม่พบข้อมูลรายเดือน (const data = {...})");
+  const data=js2json(grabBlock(code,at,"{","}"));
+  const labels={}; doc.querySelectorAll(".tab").forEach(b=>{ const m=(b.getAttribute("onclick")||"").match(/'(\w+)'/); if(m) labels[m[1]]=tx(b); });
+  let intro=null; const ui=code.search(/\bupIntro\s*=\s*`/);
+  if(ui>=0){ const t=grabBlock(code,ui,"`","`"); if(t){ const d=new DOMParser().parseFromString(t.slice(1,-1),"text/html");
+    intro={h:tx(d.querySelector("h3")), ps:[...d.querySelectorAll("p")].map(tx).filter(Boolean)}; } }
+  const str=v=>String(v??"").slice(0,2000);
+  const years=Object.entries(data).filter(([,v])=>Array.isArray(v)).map(([id,ms])=>({
+    id:str(id), label:labels[id]||id.replace(/^y/,""), be:+((id.match(/(25\d\d)/)||[])[1]||0),
+    intro:id==="yUp"?intro:null,
+    months:ms.map(m=>({n:str(m.n),en:str(m.en),rate:str(m.rate),title:str(m.title),sub:str(m.sub),pos:str(m.pos),neg:str(m.neg),doo:str(m.doo),key:!!m.key,warn:!!m.warn}))
+  }));
+  if(!years.length||!years.some(y=>y.months.length)) throw new Error("ไม่พบรายการเดือน");
+  return { title:tx(doc.querySelector("header h1"))||"ปฏิทินดวง", sub:tx(doc.querySelector("header p")), note:tx(doc.querySelector(".note")),
+    chart:{h:tx(doc.querySelector(".chart-box h2")), items:[...doc.querySelectorAll(".chart-box .star")].map(e=>({k:tx(e.querySelector("b")).replace(/:$/,""), v:tx(e).replace(tx(e.querySelector("b")),"").trim()}))},
+    transits:[...doc.querySelectorAll(".transit-box .tr")].map(e=>({h:tx(e.querySelector("h3")), p:tx(e.querySelector("p"))})),
+    mantra:tx(doc.querySelector("footer .mantra")), years, imported:new Date().toISOString().slice(0,10) };
+}
+function horoNow(H){                                 /* เดือนนี้ หรือเดือนถัดไปที่ใกล้ที่สุด */
+  const d=new Date(), now=(d.getFullYear()+543)*12+d.getMonth(); let best=null;
+  H.years.forEach(y=>{ if(!y.be) return; y.months.forEach(m=>{ const mi=TH_MON.indexOf(m.n); if(mi<0) return;
+    const k=y.be*12+mi; if(k>=now && (!best||k<best.k)) best={k,m,y,cur:k===now}; }); });
+  return best;
+}
+function hzRows(m){
+  return `<div class="hz-rows hz-d">
+    ${m.pos?`<div><span>✨</span><span><b>จุดเด่น</b>${esc(m.pos)}</span></div>`:""}
+    ${m.neg?`<div><span>⚠️</span><span><b>จุดระวัง</b>${esc(m.neg)}</span></div>`:""}
+    ${m.doo?`<div><span>🎯</span><span><b>ควรทำ</b>${esc(m.doo)}</span></div>`:""}</div>`;
+}
+function renderHoro(){
+  const el=$("pageHoro"), H=S.horo;
+  if(!H){ el.innerHTML=`<div class="hero"><div class="lbl">🔮 ปฏิทินดวง</div><div class="hz-big">ยังไม่มีข้อมูลดวง</div>
+      <div class="small" style="line-height:1.6;margin-top:4px">วางไฟล์ปฏิทินดวง (HTML) ครั้งเดียว แอปจะจำไว้ <b>ในเครื่องนี้เท่านั้น</b> ไม่ขึ้น GitHub · เปิดหน้านี้จะเห็นดวงเดือนนี้ก่อนเสมอ</div>
+      <button class="fab" style="margin-top:14px" data-hz="import">นำเข้าปฏิทินดวง</button></div>`; return; }
+  const cur=horoNow(H);
+  if(!S.horoYear || !H.years.some(y=>y.id===S.horoYear)) S.horoYear=(cur?cur.y:H.years[0]).id;
+  const Y=H.years.find(y=>y.id===S.horoYear);
+  let h="";
+  if(cur){ const m=cur.m;
+    h+=`<div class="hero hz-m open"><div class="row"><span class="lbl">${cur.cur?"ดวงเดือนนี้":"เดือนถัดไป"} · ${esc(m.n)} ${cur.y.be}</span><span class="hz-stars">${esc(m.rate)}</span></div>
+      <div class="hz-big">${esc(m.title)}</div><div class="small">${esc(m.sub)}</div>${hzRows(m)}</div>`;
+  } else h+=`<div class="hero"><div class="lbl">🔮 ${esc(H.title)}</div><div class="hz-big">ไม่มีเดือนปัจจุบันในปฏิทิน</div><div class="small">ดูรายปีด้านล่าง หรือนำเข้าปฏิทินฉบับใหม่</div></div>`;
+  if(H.transits.length){ h+=`<div class="shead"><b>ดาวใหญ่ช่วงนี้</b></div>`;
+    h+=H.transits.map(t=>`<div class="card hz-tr" style="cursor:default"><div style="font-weight:600">${esc(t.h)}</div><div class="small" style="line-height:1.55;margin-top:3px">${esc(t.p)}</div></div>`).join(""); }
+  h+=`<div class="shead"><b>รายเดือน</b><span class="small">แตะเดือนเพื่อดูรายละเอียด</span></div>
+    <div class="hz-years">${H.years.map(y=>`<button data-hz="year" data-y="${esc(y.id)}" class="${y.id===S.horoYear?"on":""}">${esc(y.label)}</button>`).join("")}</div>`;
+  if(Y.intro) h+=`<div class="card" style="cursor:default"><div style="font-weight:600">${esc(Y.intro.h)}</div>${Y.intro.ps.map(p=>`<div class="small" style="line-height:1.6;margin-top:6px">${esc(p)}</div>`).join("")}</div>`;
+  h+=`<div class="list">`+Y.months.map((m,i)=>{ const isCur=cur&&cur.m===m;
+    return `<div class="line full hz-m${m.key?" key":""}${isCur?" open":""}" data-hz="m">
+      <div class="row" style="justify-content:flex-start"><div class="hz-n">${esc(m.n)}<small>${esc(m.en)}</small></div>
+        <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(m.title)}${m.key?'<span class="tag key">สำคัญ</span>':""}${m.warn?'<span class="tag">ระวัง</span>':""}${isCur?`<span class="tag">${cur.cur?"ตอนนี้":"ถัดไป"}</span>`:""}</div>
+        <div class="small">${esc(m.sub)}</div></div><span class="hz-stars">${esc(m.rate)}</span></div>${hzRows(m)}</div>`; }).join("")+`</div>
+    <div class="small" style="margin:4px 4px 0">★★★ เดือนเด่น · ★★ ปกติ–ดี · ★ ต้องระวัง/พัก</div>`;
+  if(H.chart.items.length) h+=`<details class="card" style="margin-top:14px"><summary><span>${esc(H.chart.h||"ฐานดวงกำเนิด")}</span><span class="small">แตะเพื่อเปิด</span></summary>
+    <div style="margin-top:10px;display:grid;gap:8px">${H.chart.items.map(c=>`<div class="small" style="line-height:1.55"><b style="color:var(--text)">${esc(c.k)}</b> ${esc(c.v)}</div>`).join("")}</div></details>`;
+  if(H.mantra) h+=`<div class="note" style="line-height:1.6">${esc(H.mantra)}</div>`;
+  if(H.note) h+=`<div class="small" style="line-height:1.6;margin:12px 4px 0">${esc(H.note)}</div>`;
+  h+=`<div class="btns" style="margin-top:16px"><button class="btn" data-hz="import">นำเข้าฉบับใหม่</button><button class="btn danger" data-hz="del">ลบดวง</button></div>
+    <div class="small" style="text-align:center;margin-top:8px">ข้อมูลดวงเก็บในเครื่องนี้เท่านั้น · นำเข้าเมื่อ ${esc(H.imported)}</div>`;
+  el.innerHTML=h;
+}
+function horoImport(){
+  openSheet("นำเข้าปฏิทินดวง",[{label:"วางโค้ด HTML ของปฏิทินดวงทั้งไฟล์",type:"textarea",value:"",focus:true,
+    hint:"เก็บในเครื่องนี้เท่านั้น ไม่ขึ้น GitHub · นำเข้าใหม่จะแทนที่ของเดิม · ถ้าเปลี่ยนเครื่องให้นำเข้าใหม่ หรือใช้สำรองข้อมูลที่ ⚙︎"}],
+    v=>{ try{ S.horo=parseHoro(v[0]); S.horoYear=""; toast("นำเข้าดวงแล้ว"); }catch(e){ toast("อ่านไม่ได้: "+e.message); return false; } });
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-hz]"); if(!b) return; const a=b.dataset.hz;
+  if(a==="import") return horoImport();
+  if(a==="year"){ S.horoYear=b.dataset.y; save(); renderHoro(); return; }
+  if(a==="m"){ b.classList.toggle("open"); return; }
+  if(a==="del"){ if(b.dataset.c){ S.horo=null; S.horoYear=""; save(); renderHoro(); toast("ลบดวงแล้ว"); } else { b.dataset.c=1; b.textContent="แตะอีกครั้งเพื่อยืนยัน"; } }
+});
+
+function refresh(){ ensure(); render(); if(S.tab==="salary") renderSalary(); if(S.tab==="plan") renderPlan(); if(S.tab==="today") renderToday(); if(S.tab==="horo") renderHoro(); }
 function showTab(t){
   S.tab=t; save(); document.body.dataset.tab=t;
-  $("pagePort").hidden=t!=="port"; $("pageSalary").hidden=t!=="salary"; $("pagePlan").hidden=t!=="plan"; $("pageToday").hidden=t!=="today";
+  $("pagePort").hidden=t!=="port"; $("pageSalary").hidden=t!=="salary"; $("pagePlan").hidden=t!=="plan"; $("pageToday").hidden=t!=="today"; $("pageHoro").hidden=t!=="horo";
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
-  $("pageTitle").textContent=t==="salary"?"เงินเดือน":t==="plan"?"แผน & DCA":t==="today"?"สรุปวันนี้":"พอร์ตของฉัน";
+  $("pageTitle").textContent=t==="salary"?"เงินเดือน":t==="plan"?"แผน & DCA":t==="today"?"สรุปวันนี้":t==="horo"?"ปฏิทินดวง":"พอร์ตของฉัน";
   if(t==="salary") renderSalary();
   if(t==="today") renderToday();
   if(t==="plan") renderPlan();
+  if(t==="horo") renderHoro();
   window.scrollTo(0,0);
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
 /* ---------- start ---------- */
 if(!S.seenToday){ S.seenToday=1; S.tab="today"; }  /* เปิดครั้งแรกหลังอัปเดต: พาไปหน้า "วันนี้" */
-ensure(); render(); showTab(["salary","plan","today","port"].includes(S.tab)?S.tab:"today"); loadFx(); connect(); loadMarket();
+ensure(); render(); showTab(["salary","plan","today","port","horo"].includes(S.tab)?S.tab:"today"); loadFx(); connect(); loadMarket();
 setInterval(loadMarket,30*60*1000);
 /* เช็กเวอร์ชันใหม่: มือถือ/GitHub Pages เก็บหน้าเก่าไว้ได้ ถ้าเจอเวอร์ชันใหม่ให้โหลดหน้าใหม่ด้วย URL ใหม่ (ไม่ใช้ของที่เก็บไว้) */
 async function checkUpdate(){
