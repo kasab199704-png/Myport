@@ -217,6 +217,8 @@ header{margin:4px 2px 14px}header h1{font-size:26px;font-weight:700;letter-spaci
 .sd{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle;margin:0 2px 2px}
 .sd.g{background:var(--up)}.sd.r{background:var(--down)}.sd.y{background:#e0a92e}.sd.w{background:var(--muted);opacity:.5}
 .sd.lg{width:12px;height:12px}
+.em{filter:grayscale(1) sepia(.18) contrast(1.1);opacity:.85;font-size:.9em;display:inline-block;line-height:1}
+@media (prefers-color-scheme: dark){.em{filter:grayscale(1) sepia(.25) brightness(1.15);opacity:.8}}
 footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-align:center}
 </style>
 </head>
@@ -342,11 +344,14 @@ const ICON_P = {store:'<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 
 const icon = k => `<svg class="ic" viewBox="0 0 24 24">${ICON_P[k]||""}</svg>`;
 /* จุดสถานะ: แปลงอีโมจิวงกลม 🟢🔴🟡⚪ ในหน้าเป็นจุดสีตามธีม */
 const SD = {"🟢":"g","🔴":"r","🟡":"y","⚪":"w"};
+/* อีโมจิที่เหลือ (ในข้อความ) ทำให้เป็นโทนเดียว: ครอบด้วย <span class="em"> */
+const EMO=/(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*\uFE0F?)/u, SKIP={TEXTAREA:1,OPTION:1,SCRIPT:1,STYLE:1,TITLE:1,INPUT:1};
 function dotify(root){
-  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/[🟢🔴🟡⚪]/u.test(n.nodeValue)?1:2}), ns=[];
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>!n.parentNode||SKIP[n.parentNode.nodeName]||n.parentNode.classList&&n.parentNode.classList.contains("em")?2:(/[🟢🔴🟡⚪]/u.test(n.nodeValue)||EMO.test(n.nodeValue))?1:2}), ns=[];
   while(w.nextNode()) ns.push(w.currentNode);
   ns.forEach(n=>{ const f=document.createDocumentFragment();
-    n.nodeValue.split(/([🟢🔴🟡⚪])/u).forEach(p=>{ if(!p) return; if(SD[p]){ const i=document.createElement("i"); i.className="sd "+SD[p]; i.setAttribute("aria-label",{g:"เขียว",r:"แดง",y:"เหลือง",w:"ไม่มีข้อมูล"}[SD[p]]); f.appendChild(i);} else f.appendChild(document.createTextNode(p)); });
+    n.nodeValue.split(/([🟢🔴🟡⚪])/u).forEach(p=>{ if(!p) return; if(SD[p]){ const i=document.createElement("i"); i.className="sd "+SD[p]; i.setAttribute("aria-label",{g:"เขียว",r:"แดง",y:"เหลือง",w:"ไม่มีข้อมูล"}[SD[p]]); f.appendChild(i); return; }
+      p.split(EMO).forEach((q,j)=>{ if(!q) return; if(j%2){ const e=document.createElement("span"); e.className="em"; e.textContent=q; f.appendChild(e); } else f.appendChild(document.createTextNode(q)); }); });
     n.parentNode.replaceChild(f,n); });
 }
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) dotify(n); else if(n.nodeType===3&&n.parentNode) dotify(n.parentNode); }))).observe(document.body,{childList:true,subtree:true});
@@ -376,7 +381,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.01-1";
+const APP_VERSION = "2026.12.01-2";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
