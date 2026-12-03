@@ -419,7 +419,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.01-4";
+const APP_VERSION = "2026.12.03-1";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -633,15 +633,17 @@ function renderLayers(rate){
     <div class="small" style="margin-top:6px">กติกา: เข้าเมื่อ CDC แดง→น้ำเงิน/เขียว ออกเมื่อแดง · ขนาดไม้ตามความเสี่ยงต่อไม้ · ผลวิจัย: ใช้ W (หรือ D กับทอง/BTC/S&P)</div></div>`;
   tb.innerHTML=h; setText("lvTrend","฿"+fmt(tv));
   // Spec
-  const sp=Ls.spec, st=journalStats(sp.journal);
+  const sp=Ls.spec, st=journalStats(sp.journal), su=specThb(sp,rate);
   $("specBox").innerHTML=`<div class="card" data-edit="spec"><div class="row"><div class="name"><div class="badge" style="color:var(--l-spec);font-size:9.5px">${esc(String(sp.name).slice(0,6))}</div>
       <div>${esc(sp.name)}<div class="small" style="font-weight:400">${st.n?`${st.n} ไม้ · ชนะ ${fmt(st.win*100,0)}% · เฉลี่ย ${st.avg>=0?"+":""}${fmt(st.avg,2)}R · แพ้ติดสูงสุด ${st.streak}`:"ยังไม่มีบันทึกเทรด"}</div></div></div>
-      <div class="val"><div class="money price">฿${fmt(+sp.value||0)}</div><div class="small">${+sp.capital?`ทุน <span class="money">฿${fmt(sp.capital)}</span> `:""}${plTxt(+sp.capital,+sp.value)}</div></div></div>
-      ${capNote(+sp.capital,+sp.value)}</div>
+      <div class="val"><div class="money price">฿${fmt(su.val)}</div><div class="small">${sp.usd?`<span class="money">$${fmt(+sp.valUsd||0,2)}</span> · `:""}${su.cap?`ทุน <span class="money">${sp.usd?"$"+fmt(+sp.capUsd||0,2):"฿"+fmt(su.cap)}</span> `:""}${plTxt(su.cap,su.val)}</div></div></div>
+      ${capNote(su.cap,su.val)}${sp.usd&&!rate?'<div class="small" style="margin-top:4px">รออัตรา USD/THB เพื่อคิดเป็นบาท</div>':""}</div>
     <div class="mini"><button data-edit="jadd">+ บันทึกไม้</button><button data-edit="jview">📒 สมุดบันทึก / สถิติ</button></div>`;
-  setText("lvSpec","฿"+fmt(+sp.value||0));
-  return {invest:inv, investCost:invCost, investN:Ls.invest.length, trend:tv, trendCap:tc, spec:+sp.value||0, specCap:+sp.capital||0, specStats:st};
+  setText("lvSpec","฿"+fmt(su.val));
+  return {invest:inv, investCost:invCost, investN:Ls.invest.length, trend:tv, trendCap:tc, spec:su.val, specCap:su.cap, specStats:st};
 }
+/* Spec กรอกเป็น $ (บัญชีเทรดเป็นดอลลาร์) แล้วคิดเป็นบาทด้วยอัตรา USD/THB · ข้อมูลเก่าที่กรอกเป็นบาทยังใช้ได้จนกว่าจะแก้ */
+function specThb(sp,rate){ return sp.usd ? {cap:(+sp.capUsd||0)*rate, val:(+sp.valUsd||0)*rate} : {cap:+sp.capital||0, val:+sp.value||0}; }
 function journalStats(J,rule){
   const x=(J||[]).filter(j=>!rule||j.rule===rule), n=x.length;
   if(!n) return {n:0,win:0,avg:0,streak:0,ok:0};
@@ -708,10 +710,12 @@ document.addEventListener("click",e=>{
     {label:"ชื่อสินทรัพย์",type:"text",value:x.name,hint:"XAUUSD, XAGUSD, BTCUSD, S&P500, WTI มีสัญญาณจากบอท"},
     {label:"ทุนตั้งต้น (บาท)",value:x.capital||""},{label:"มูลค่าตอนนี้ (บาท)",value:x.value||"",hint:"ยอดในบัญชีเทรดส่วนนี้ (รวมกำไร/ขาดทุน)"}],
     v=>{x.name=v[0]||x.name;x.capital=num(v[1]);x.value=num(v[2]);x.updated=today();},()=>S.layers.trend.splice(i,1)); }
-  if(k==="spec"){ const x=S.layers.spec; openSheet("Spec: "+x.name,[
-    {label:"สินทรัพย์",type:"text",value:x.name},{label:"ทุนตั้งต้น (บาท)",value:x.capital||""},
-    {label:"มูลค่าตอนนี้ (บาท)",value:x.value||""},{label:"เตือนหยุดเมื่อขาดทุนถึง (% ของทุน)",value:S.layers.stop||50}],
-    v=>{x.name=v[0]||x.name;x.capital=num(v[1]);x.value=num(v[2]);S.layers.stop=num(v[3])||50;}); }
+  if(k==="spec"){ const x=S.layers.spec, r=fx(), d=b=>(+b&&r)?+(b/r).toFixed(2):"";
+    const rh=r?`คิดเป็นบาทที่ USD/THB ${fmt(r,2)}${S.fxManual>0?" (ตั้งเอง)":""} · ตั้งอัตราเองได้ที่ ⚙︎`:"ยังไม่ได้อัตรา USD/THB · ตั้งเองได้ที่ ⚙︎";
+    openSheet("Spec: "+x.name,[
+    {label:"สินทรัพย์",type:"text",value:x.name},{label:"ทุนตั้งต้น ($)",value:x.usd?(x.capUsd||""):d(x.capital),hint:rh},
+    {label:"มูลค่าตอนนี้ ($)",value:x.usd?(x.valUsd||""):d(x.value),hint:"ยอด Equity ในบัญชีเทรด (รวมกำไร/ขาดทุน)"},{label:"เตือนหยุดเมื่อขาดทุนถึง (% ของทุน)",value:S.layers.stop||50}],
+    v=>{x.name=v[0]||x.name;x.usd=true;x.capUsd=num(v[1]);x.valUsd=num(v[2]);x.updated=today();S.layers.stop=num(v[3])||50;}); }
   if(k==="jadd") journalSheet({},true);
   if(k==="jview") journalPanel();
   if(k==="jedit"){ closeSheet(); journalSheet(S.layers.spec.journal[i],false); }
@@ -748,7 +752,7 @@ function openSheet(title, fields, onSave, onDelete){
 }
 function closeSheet(){bg.classList.remove("open");}
 bg.addEventListener("click",e=>{if(e.target===bg)closeSheet();});
-function num(v){const n=parseFloat(String(v).replace(/[,\s฿]/g,""));return isFinite(n)?n:0;}
+function num(v){const n=parseFloat(String(v).replace(/[,\s฿$]/g,""));return isFinite(n)?n:0;}
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800);}
 
 document.addEventListener("click",e=>{
@@ -1275,7 +1279,7 @@ function ensure(){
   S.layers.split = Object.assign({}, LAYERS_DEFAULT.split, S.layers.split||{});
   S.layers.target = Object.assign({}, LAYERS_DEFAULT.target, S.layers.target||{});
   if(!S.lclosed) S.lclosed={};
-  S.layers.spec = Object.assign({name:"XAUUSD",capital:0,value:0,journal:[]}, S.layers.spec||{});
+  S.layers.spec = Object.assign({name:"XAUUSD",capital:0,value:0,usd:false,capUsd:0,valUsd:0,journal:[]}, S.layers.spec||{});
 }
 function monthKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
 function shiftMonth(k,n){const [y,m]=k.split("-").map(Number);return monthKey(new Date(y,m-1+n,1));}
