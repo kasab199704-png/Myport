@@ -419,7 +419,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.03-1";
+const APP_VERSION = "2026.12.05-1";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -616,11 +616,12 @@ function renderLayers(rate){
     const div=document.createElement("div"); div.className="card slim"; div.dataset.edit="inv"; div.dataset.i=i;
     div.innerHTML=`<div class="row"><div class="name" style="min-width:0"><div class="badge" style="color:var(--l-invest);font-size:9.5px;letter-spacing:-.3px">${esc(String(x.sym).slice(0,5))}</div>
       <div style="min-width:0">${MKT_FLAG[x.mkt]||""} ${esc(x.sym)}${g&&g.cat?` <span class="tag ${g.passed?"ok":g.passed===false?"bad":""}">${esc(g.cat)}</span>`:""}
-      <div class="small" style="font-weight:400">${fmt(x.shares)} หุ้น${g&&g.cdc_d?` · ${esc(g.trend||trendOf(g))} ${cdcTxt(g)}`:""}</div></div></div>
+      <div class="small" style="font-weight:400">${fmt(x.shares)} หุ้น${g&&g.cdc_d?` · ${esc(g.trend||trendOf(g))} ${cdcTxt(g)}`:""}${g&&g.cdc_w&&!isBull(g.cdc_w)?' <span class="tag bad">W แดง → ออกตามกติกา</span>':""}</div></div></div>
       <div class="val"><div class="money price">฿${fmt(v)}</div>${c?`<div class="small money ${cls(d)}">${sign(pc)}${fmt(pc,1)}%</div>`:""}</div></div>`;
     il.appendChild(div);
   });
   if(!Ls.invest.length) il.innerHTML=`<div class="small" style="margin:0 4px">ยังไม่มีหุ้นเติบโต · แตะ "หุ้นเติบโตที่ผ่านเกณฑ์" เพื่อดูรายชื่อจากบอท</div>`;
+  il.insertAdjacentHTML("afterbegin", investRuleCard());
   setText("lvInvest","฿"+fmt(inv));
   // เขียวแดง
   let tc=0, tv=0; const tb=$("trendBox"); let h="";
@@ -630,7 +631,7 @@ function renderLayers(rate){
       <div style="min-width:0">${esc(x.name)}<div class="small" style="font-weight:400">${a?`W${ZE[a.cdc_w]||"⚪"} D${ZE[a.cdc_d]||"⚪"}${a.cdc_d_chg?"⚡":""} ${esc(a.trend||"")} · ${a.chg_1d>0?"+":""}${fmt(a.chg_1d,2)}%`:"ไม่มีสัญญาณจากบอท"}</div></div></div>
       <div class="val"><div class="money price">฿${fmt(+x.value||0)}</div><div class="small">${+x.capital?`ทุน <span class="money">฿${fmt(x.capital)}</span> `:""}${plTxt(+x.capital,+x.value)}</div></div></div></div>`; });
   h+=`<div class="card" style="cursor:default"><div class="row"><span class="small">รวมทุนเขียวแดง</span><span><span class="money">฿${fmt(tv)}</span> <span class="small">/ ทุน <span class="money">฿${fmt(tc)}</span></span> ${plTxt(tc,tv)}</span></div>${capNote(tc,tv)}
-    <div class="small" style="margin-top:6px">กติกา: เข้าเมื่อ CDC แดง→น้ำเงิน/เขียว ออกเมื่อแดง · ขนาดไม้ตามความเสี่ยงต่อไม้ · ผลวิจัย: ใช้ W (หรือ D กับทอง/BTC/S&P)</div></div>`;
+    <div class="small" style="margin-top:6px;line-height:1.6">กติกา (RULES.md): ใช้ D · เขียว = EMA12 เหนือ EMA26 (CDC 🟢/🟡) ได้ช่องละ ¼ ของทุนเขียวแดง · แดง (🔴/🔵) ออกที่เปิดวันถัดไป · ไม่ตั้ง TP ถือจนแดง · SL ใต้จุดต่ำสุด 10 แท่งก่อนเข้า · ไม่ Short</div></div>`+trendBasketCard(tc);
   tb.innerHTML=h; setText("lvTrend","฿"+fmt(tv));
   // Spec
   const sp=Ls.spec, st=journalStats(sp.journal), su=specThb(sp,rate);
@@ -641,6 +642,29 @@ function renderLayers(rate){
     <div class="mini"><button data-edit="jadd">+ บันทึกไม้</button><button data-edit="jview">📒 สมุดบันทึก / สถิติ</button></div>`;
   setText("lvSpec","฿"+fmt(su.val));
   return {invest:inv, investCost:invCost, investN:Ls.invest.length, trend:tv, trendCap:tc, spec:su.val, specCap:su.cap, specStats:st};
+}
+/* กติกาแต่ละพอร์ต (ผลทดสอบย้อนหลังใน RULES.md ของบอท) — เป็นสถานะตามกติกาที่ผู้ใช้เลือก ไม่ใช่คำสั่งซื้อขาย
+   เขียว/แดงแบบลุงโฉลก = EMA12 เทียบ EMA26: CDC 🟢 เขียว / 🟡 เหลือง = เขียว, 🔴 แดง / 🔵 น้ำเงิน = แดง */
+function isBull(z){ return z==="GREEN"||z==="YELLOW"; }
+function ruleRow(name,z,tf){
+  if(!z) return `<div class="row" style="padding:4px 0"><span>${name}</span><span class="small">ไม่มีข้อมูล</span></div>`;
+  const b=isBull(z);
+  return `<div class="row" style="padding:4px 0"><span>${name} <span class="small">(${tf} ${ZE[z]||""})</span></span><span class="tag ${b?"ok":"bad"}">${b?"เขียว · ถือได้":"แดง · พักเงินสด"}</span></div>`;
+}
+function investRuleCard(){
+  const T=MK&&MK.trend_assets||{}, g=T.XAUUSD, b=T.BTCUSD;
+  return `<div class="card" style="cursor:default"><div class="small" style="margin-bottom:4px"><b>กติกา Invest</b> · เขียวถือ แดงออกพักเงินสด · แบ่งเท่ากันต่อสินทรัพย์</div>
+    ${ruleRow("ทองคำ",g&&g.cdc_w,"W")}${ruleRow("Bitcoin",b&&b.cdc_d,"D")}
+    <div class="row" style="padding:4px 0"><span>S&P500</span><span class="small">ถือเฉยๆ (กรองสีไม่ช่วย)</span></div>
+    <div class="small" style="margin-top:4px;line-height:1.6">หุ้นเติบโต: ออกเมื่อ W แดง กลับเข้าเมื่อ W เขียว (แบบ B) · W ของสัปดาห์นี้ยังไม่ปิด ตัดสินหลังปิดวันศุกร์</div></div>`;
+}
+function trendBasketCard(cap){
+  const T=MK&&MK.trend_assets; if(!T) return "";
+  const names=Object.keys(T), green=names.filter(n=>isBull(T[n].cdc_d)), slot=green.length>4?1/green.length:1/4;
+  return `<div class="card" style="cursor:default"><div class="small" style="margin-bottom:4px"><b>ตะกร้าวันนี้ (D)</b> · เขียว ${green.length}/${names.length} ตัว · ช่องละ ${fmt(slot*100,0)}%${cap>0?` ≈ <span class="money">฿${fmt(cap*slot)}</span>`:""}${green.length<4?` · พักเงินสด ${fmt((1-green.length*slot)*100,0)}%`:""}</div>
+    ${names.map(n=>{ const a=T[n], b=isBull(a.cdc_d);
+      return `<div class="row" style="padding:4px 0"><span>${esc(n)} <span class="small">D${ZE[a.cdc_d]||"⚪"}${a.cdc_d_chg?"⚡":""}</span></span><span class="tag ${b?"ok":"bad"}">${b?"เขียว · ถือ":"แดง · ไม่ถือ"}</span></div>`; }).join("")}
+    <div class="small" style="margin-top:4px">ตัดสินจากแท่งวันที่ปิดแล้ว ทำตามที่เปิดตลาดถัดไป · คุณตัดสินใจเอง</div></div>`;
 }
 /* Spec กรอกเป็น $ (บัญชีเทรดเป็นดอลลาร์) แล้วคิดเป็นบาทด้วยอัตรา USD/THB · ข้อมูลเก่าที่กรอกเป็นบาทยังใช้ได้จนกว่าจะแก้ */
 function specThb(sp,rate){ return sp.usd ? {cap:(+sp.capUsd||0)*rate, val:(+sp.valUsd||0)*rate} : {cap:+sp.capital||0, val:+sp.value||0}; }
@@ -1067,12 +1091,8 @@ function suggest(A,storeOnly){
   G=keys.reduce((t,k)=>t+gap[k],0);
   const out={};
   keys.forEach(k=>{ out[k] = G>=A ? A*gap[k]/(G||1) : gap[k] + (A-G)*P[k]/100; });
-  // ทอง/BTC: เข้าตามสัญญาณเท่านั้น ถ้ายังไม่ครบ ให้พักเป็นเงินสด (กระสุนรอ)
+  // Store = DCA ทุกเดือนไม่รอจังหวะ (RULES.md: ทดสอบแล้วรอซื้อตอนแดงได้แย่กว่าทุกตัว)
   const parked={};
-  ["gold","btc"].forEach(k=>{
-    const sig=signalOf(k==="gold"?"Gold":"BTC");
-    if(out[k]>0 && !(sig&&sig.rule_met)){ parked[k]=out[k]; out.cash+=out[k]; out[k]=0; }
-  });
   // ปัดเป็นหลักสิบ แล้วโยนเศษให้รายการที่ใหญ่สุด
   let sum=0; keys.forEach(k=>{ out[k]=Math.round(out[k]/10)*10; sum+=out[k]; });
   const big=keys.reduce((a,k)=>out[k]>out[a]?k:a,keys[0]); out[big]+=A-sum;
