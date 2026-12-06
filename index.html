@@ -183,6 +183,14 @@ details.card summary::-webkit-details-marker{display:none}
 .lcard .pc{position:absolute;top:14px;right:14px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--lc) 16%,transparent)}
 .lcard .dot{position:absolute;top:10px;left:40px;width:9px;height:9px;border-radius:50%;background:var(--down);box-shadow:0 0 0 2px var(--card)}
 .stack{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--card2);gap:2px}.stack div{height:100%}
+.fold .fhead{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fold .chev{font-style:normal;color:var(--muted);font-size:16px;transition:transform .2s;display:inline-block;margin-left:6px}
+.fold:not(.open) .chev{transform:rotate(-90deg)}.fold:not(.open) .fb{display:none}.fold.open .fc{display:none}
+.hero.fold .fhead{display:flex;justify-content:space-between;align-items:center}
+.legv{margin-top:12px;display:grid;grid-template-columns:1fr auto 52px;column-gap:12px;font-size:13px}
+.legv>div{display:contents}.legv span{padding:7px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.legv>div:last-child span{border-bottom:0}.legv span:nth-child(2),.legv span:nth-child(3){justify-content:flex-end;font-variant-numeric:tabular-nums}
+.legv span:nth-child(3){color:var(--muted)}.legv i{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}
 .pcmp .row{align-items:center}.pcmp .k{font-size:12px;color:var(--muted);width:52px;flex:none}
 .cta{display:flex;gap:8px;margin-top:14px}.cta button{flex:1;border:0;border-radius:14px;padding:12px 8px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;background:var(--card2);color:var(--text)}
 .cta button.p{background:var(--accent);color:var(--on-accent)}
@@ -274,13 +282,14 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
   </header>
 
 <div id="pagePort">
-  <section class="hero">
-    <div class="lbl">มูลค่าสินทรัพย์รวม (บาท)</div>
+  <section class="hero fold" id="heroBox">
+    <div class="fhead" data-fold="hero"><div class="lbl">มูลค่าสินทรัพย์รวม (บาท)</div><i class="chev">⌄</i></div>
     <div class="total money price" id="total">–</div>
     <div class="sub money" id="totalPL"></div>
     <div class="alloc" id="alloc"></div>
-    <div class="legend" id="legend"></div>
-    <div class="status"><span class="dot" id="dot"></span><span id="statusText">กำลังเชื่อมต่อ…</span></div>
+    <div class="legend fc" id="legend"></div>
+    <div class="legv fb" id="legendV"></div>
+    <div class="status fb"><span class="dot" id="dot"></span><span id="statusText">กำลังเชื่อมต่อ…</span></div>
   </section>
   <div id="planCmp"></div>
   <div id="riskBox"></div>
@@ -463,7 +472,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.06-5";
+const APP_VERSION = "2026.12.06-6";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -635,10 +644,16 @@ function render(){
   else{tpl.textContent="แตะการ์ดแต่ละอันเพื่อกรอกยอด";tpl.className="sub small";}
   $("alloc").innerHTML = total? parts.filter(p=>p[1]>0).map(p=>`<div style="width:${p[1]/total*100}%;background:var(${p[2]})"></div>`).join(""):"";
   $("legend").innerHTML = total? parts.filter(p=>p[1]>0).map(p=>`<span><i style="background:var(${p[2]})"></i>${p[0]} ${fmt(p[1]/total*100,1)}%</span>`).join(""):"";
+  setHTML("legendV", total? parts.filter(p=>p[1]>0).map(p=>`<div><span><i style="background:var(${p[2]})"></i>${p[0]}</span><span class="money">฿${fmt(p[1])}</span><span>${fmt(p[1]/total*100,1)}%</span></div>`).join(""):"");
+  $("heroBox").classList.toggle("open",!!fold().hero);
   setStatus(Date.now()-P.last<15000);
   recordHist(catValues());
 }
 let LV=null;
+/* กรอบบนหน้าพอร์ตย่อ/ขยายได้ (จำในเครื่อง): hero ย่อ = มูลค่า กำไร/ขาดทุน หลอดสัดส่วน · เทียบแผน/ความเสี่ยง ย่อ = หัวกรอบ */
+function fold(){ return S.fold||(S.fold={}); }
+document.addEventListener("click",e=>{ const h=e.target.closest("#pagePort [data-fold]"); if(!h) return;
+  const k=h.dataset.fold, f=fold(); f[k]=!f[k]; save(); h.closest(".fold").classList.toggle("open",f[k]); });
 function goLayer(k){ closeSheet(); S.lclosed[k]=false; save(); showTab("port");
   setTimeout(()=>{ const e=$("ls_"+k); if(e){ e.classList.remove("closed"); e.scrollIntoView({behavior:"smooth",block:"start"}); } },60); }
 document.addEventListener("click",e=>{ const h=e.target.closest(".lsec .lhead"); if(!h) return;
@@ -1043,8 +1058,8 @@ function riskBoxHTML(){
   const now=riskOf({gold:v.gold,stocks:v.stocks,btc:v.btc,cash:v.cash}), top=RC_CATS.reduce((a,c)=>now.rc[c]>now.rc[a]?c:a,"gold");
   const sc=Object.values(MK.risk.scenarios||{}), worst=sc.map(x=>[x.label,RC_CATS.reduce((t,c)=>t+(now.w[c]||0)*(x.ret[c]||0),0)]).sort((a,b)=>a[1]-b[1])[0];
   const vs=volScale(), hot=vs?Object.entries(vs).filter(([c,x])=>x.ratio>1.1):[];
-  const line=(act,t,r)=>`<div class="line" data-do="${act}"><span>${t}</span><span class="small" style="text-align:right">${r} <span class="go">›</span></span></div>`;
-  return `<div class="shead"><b>ความเสี่ยงของพอร์ต</b><span class="small">ทอง·หุ้น·BTC·เงินสด</span></div><div class="list">`+
+  const line=(act,t,r)=>`<div class="line fb" data-do="${act}"><span>${t}</span><span class="small" style="text-align:right">${r} <span class="go">›</span></span></div>`;
+  return `<div class="list fold${fold().risk?" open":""}" style="margin-top:10px"><div class="line fhead" data-fold="risk"><b style="font-size:15px">ความเสี่ยงของพอร์ต</b><span class="small">ทอง·หุ้น·BTC·เงินสด<i class="chev">⌄</i></span></div>`+
     line("risk","ใครทำให้พอร์ตแกว่ง",`${esc(RC_NAME[top])} ${fmt(now.rc[top]*100,0)}%`)+
     (worst?line("stress","ถ้าเกิดเหตุการณ์แบบในอดีต",`แย่สุด ${fmt(worst[1]*100,1)}%`):"")+
     (vs?line("vol","ปรับขนาดตามความผันผวน",hot.length?hot.map(([c,x])=>`${esc(RC_NAME[c])} ×${fmt(x.ratio,1)}`).join(", "):"แกว่งปกติ"):"")+`</div>`;
@@ -1055,12 +1070,12 @@ function planCmpHTML(){
   const tg=S.layers.target, ts=Object.keys(LAYER_META).reduce((t,k)=>t+(+tg[k]||0),0)||1;
   const bar=f=>`<div class="stack">`+Object.entries(LAYER_META).map(([k,[,,c]])=>{ const w=f(k); return w>0?`<div style="width:${w}%;background:var(${c})"></div>`:""; }).join("")+`</div>`;
   const big=Object.keys(LAYER_META).map(k=>[k,LV[k]/LV.sum*100-(+tg[k]||0)*100/ts]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];
-  return `<div class="card pcmp" style="cursor:default"><div class="row" style="margin-bottom:10px"><b style="font-size:15px">เทียบแผน 4 ชั้น</b><span class="small">ไม่รวมเงินสำรอง/โหล · Store รวม กบข.</span></div>
-    <div class="row" style="gap:10px"><span class="k">ตอนนี้</span><div style="flex:1">${bar(k=>LV[k]/LV.sum*100)}</div></div>
+  return `<div class="card pcmp fold${fold().plan?" open":""}" style="cursor:default"><div class="row fhead" data-fold="plan"><b style="font-size:15px">เทียบแผน 4 ชั้น</b><span class="small">ไม่รวมเงินสำรอง/โหล · Store รวม กบข.<i class="chev">⌄</i></span></div><div class="fb">
+    <div class="row" style="gap:10px;margin-top:10px"><span class="k">ตอนนี้</span><div style="flex:1">${bar(k=>LV[k]/LV.sum*100)}</div></div>
     <div class="row" style="gap:10px;margin-top:8px"><span class="k">เป้า</span><div style="flex:1">${bar(k=>(+tg[k]||0)*100/ts)}</div></div>
     <div class="legend" style="margin-top:10px">${Object.entries(LAYER_META).map(([k,[ic,nm,c]])=>`<span><i style="background:var(${c})"></i>${nm} ${fmt(LV[k]/LV.sum*100,0)}/${fmt((+tg[k]||0)*100/ts,0)}</span>`).join("")}</div>
     <div class="small" style="margin-top:6px">${Math.abs(big[1])<=S.plan.band?"ทุกชั้นใกล้เป้า":`ห่างมากสุด: ${LAYER_META[big[0]][1]} ${big[1]>0?"เกิน":"ขาด"} ${fmt(Math.abs(big[1]),0)} จุด`}</div>
-    <div class="cta"><button data-do="plan">🎯 ดูแผนละเอียด</button><button class="p" data-do="dca">＋ แบ่งเงิน DCA</button></div></div>`;
+    <div class="cta"><button data-do="plan">🎯 ดูแผนละเอียด</button><button class="p" data-do="dca">＋ แบ่งเงิน DCA</button></div></div></div>`;
 }
 function openPanel(title,html){
   sheet.innerHTML=`<div class="grab"></div><h3>${esc(title)}</h3>${html}<button class="btn" id="pClose" style="width:100%;margin-top:16px">ปิด</button>`;
