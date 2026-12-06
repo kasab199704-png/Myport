@@ -222,6 +222,31 @@ header{margin:4px 2px 14px}header h1{font-size:26px;font-weight:700;letter-spaci
 .ei svg{width:1.1em;height:1.1em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hz-rows .ei,.row .ic .ei{color:var(--muted)}
 footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-align:center}
+
+/* กระดานสัญญาณ */
+.tabs .ti{position:relative}
+.bdg{position:absolute;top:-3px;right:-11px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--down);color:#fff;font-size:11px;font-style:normal;font-weight:700;line-height:18px;text-align:center}
+.bhero{padding:18px 18px 16px;border-radius:20px;background:var(--card);margin-bottom:4px}
+.bhero .n{font-size:28px;font-weight:700;line-height:1.35;margin-top:6px}
+.bhero .small{line-height:1.6}
+.bfil{display:flex;gap:6px;overflow-x:auto;margin:14px 0 2px;padding-bottom:2px;scrollbar-width:none}
+.bfil button{flex:none;border:0;border-radius:999px;min-height:36px;padding:6px 14px;font:inherit;font-size:13px;background:var(--card2);color:var(--muted);cursor:pointer}
+.bfil button.on{background:var(--accent);color:var(--on-accent)}
+.bday{font-size:12.5px;color:var(--muted);margin:16px 6px 6px}
+.bit{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border-radius:16px;background:var(--card);margin-bottom:8px;position:relative;cursor:pointer;box-shadow:var(--shadow)}
+.bit .bi{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--bc) 16%,transparent);color:var(--bc)}
+.bit .bi .ic{width:18px;height:18px}
+.bit .bt{font-size:14.5px;font-weight:600;line-height:1.5}
+.bit .bs{font-size:13px;color:var(--muted);line-height:1.6;margin-top:3px}
+.bit .bl{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:7px}
+.bit .bl .tag{margin-left:0;font-size:12px;padding:2px 8px}
+.bit .go{margin-left:auto;color:var(--muted);font-size:13px}
+.bit.new::after{content:"";position:absolute;top:16px;right:14px;width:8px;height:8px;border-radius:50%;background:var(--down)}
+.bit.new .bt{padding-right:14px}
+.tag.held{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--text)}
+.bwait{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.5}
+.bwait:last-child{border-bottom:0}
+.bwait .r{text-align:right;color:var(--muted);font-size:13px;max-width:58%}
 </style>
 </head>
 <body>
@@ -323,12 +348,14 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
   </footer>
 </div>
 <div id="pageToday" hidden></div>
+<div id="pageBoard" hidden></div>
 <div id="pageSalary" hidden></div>
 <div id="pagePlan" hidden></div>
 <div id="pageHoro" hidden></div>
 </div>
 <nav class="tabs">
   <button data-tab="today"><span class="ti"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>วันนี้</button>
+  <button data-tab="board"><span class="ti"><svg class="ic" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i class="bdg" id="boardBdg" hidden></i></span>สัญญาณ</button>
   <button data-tab="port" class="on"><span class="ti"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span>พอร์ต</button>
   <button data-tab="salary"><span class="ti"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/></svg></span>เงินเดือน</button>
   <button data-tab="horo"><span class="ti"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M17 3v3M15.5 4.5h3"/></svg></span>ดวง</button>
@@ -419,7 +446,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.05-1";
+const APP_VERSION = "2026.12.06-1";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -1759,23 +1786,95 @@ document.addEventListener("click",e=>{
   if(a==="del"){ if(b.dataset.c){ S.horo=null; S.horoYear=""; save(); renderHoro(); toast("ลบดวงแล้ว"); } else { b.dataset.c=1; b.textContent="แตะอีกครั้งเพื่อยืนยัน"; } }
 });
 
-function refresh(){ ensure(); render(); if(S.tab==="salary") renderSalary(); if(S.tab==="plan") renderPlan(); if(S.tab==="today") renderToday(); if(S.tab==="horo") renderHoro(); }
+/* ---------- กระดานสัญญาณ (เหตุการณ์จากบอท market.json → board; "ถืออยู่" เทียบกับพอร์ตในเครื่องนี้เท่านั้น) ---------- */
+const BK={rule:["store","--accent","กติกามวลชน→CDC"],invest:["invest","--l-invest","Invest"],basket:["trend","--l-trend","เขียวแดง"],
+  stock:["store","--l-store","หุ้นปันผล"],screen:["store","--l-store","คัดหุ้นปันผล"],growth:["invest","--l-invest","คัดหุ้นเติบโต"],
+  growthw:["invest","--l-invest","หุ้นเติบโต"],stress:["warn","--down","ตลาด"],macro:["trend","--muted","มหภาค"]};
+const BIC={store:ICON_P.store,invest:ICON_P.invest,trend:ICON_P.trend,warn:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>'};
+const BF=[["all","ทั้งหมด"],["held","ของที่ถือ"],["asset","สินทรัพย์"],["stock","หุ้น"],["macro","มหภาค"]];
+function heldSyms(){ return new Set([...(S.stocks||[]).map(x=>x.sym),...((S.layers&&S.layers.invest)||[]).map(x=>x.sym)].filter(Boolean)); }
+const evKey=e=>e.d+"|"+e.k+"|"+e.t;
+function boardEvents(){
+  const B=MK&&MK.board; if(!B) return [];
+  const H=heldSyms();
+  return (B.events||[]).map(e=>({...e,held:[e.a,...(e.syms||[])].some(x=>x&&H.has(x))}))
+    .filter(e=>e.k!=="growthw"||e.held)   // หุ้นเติบโตเปลี่ยนสี: แสดงเฉพาะตัวที่ถือ
+    .sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+}
+function isNewEv(e){
+  if(Array.isArray(S.boardSeen)) return !S.boardSeen.includes(evKey(e));
+  return MK&&MK.updated&&(Date.parse(MK.updated.slice(0,10))-Date.parse(e.d))<2*864e5;   // เปิดครั้งแรก: นับ 2 วันล่าสุดเป็นเรื่องใหม่
+}
+function markBoardSeen(){ if(!(MK&&MK.board)) return; S.boardSeen=boardEvents().map(evKey).slice(0,200); save(); }
+function updateBoardBadge(){ const b=$("boardBdg"); if(!b) return; const n=boardEvents().filter(isNewEv).length; b.hidden=!n||S.tab==="board"; b.textContent=n>9?"9+":n; }
+function boardWaiting(){
+  const T=MK&&MK.trend_assets||{}, out=[], g=T.XAUUSD, b=T.BTCUSD;
+  if(g) out.push(["ทองคำ · Invest (W)",isBull(g.cdc_w)?`เขียว ${ZE[g.cdc_w]} ถือ · ออกเมื่อ W แดง`:`แดง ${ZE[g.cdc_w]||"⚪"} · รอ W เขียว`,"invest"]);
+  if(b) out.push(["Bitcoin · Invest (D)",isBull(b.cdc_d)?`เขียว ${ZE[b.cdc_d]} ถือ · ออกเมื่อ D แดง`:`แดง ${ZE[b.cdc_d]||"⚪"} · รอ D เขียว`,"invest"]);
+  ["Gold","BTC"].forEach(a=>{ const s=signalOf(a); if(s) out.push([(a==="Gold"?"ทองคำ":"Bitcoin")+" · มวลชน → CDC",s.rule_met?"🎯 ครบเงื่อนไข":`มวลชน${s.crowd_fear?"กลัว ✓":"ยังไม่กลัว"} · รอ CDC กลับตัว`,"today"]); });
+  const n=Object.keys(T), gr=n.filter(k=>isBull(T[k].cdc_d));
+  if(n.length) out.push(["ตะกร้าเขียวแดง (D)",`เขียว ${gr.length}/${n.length}${gr.length?" · "+gr.join(", "):""}`,"trend"]);
+  return out;
+}
+function boardGo(k){
+  if(k==="invest"||k==="growthw") return goLayer("invest");
+  if(k==="basket"||k==="trend") return goLayer("trend");
+  if(k==="stock"||k==="rule") return goLayer("store");
+  if(k==="screen") return dividendPanel();
+  if(k==="growth") return growthPanel();
+  if((k==="stress"||k==="macro")&&MK&&MK.today) return openPanel("ตลาดวันนี้",marketDetail());
+  if(k==="today") return showTab("today");
+}
+function renderBoard(){
+  const el=$("pageBoard");
+  if(!(MK&&MK.board)){ el.innerHTML=`<div class="card" style="cursor:default"><div class="small">ยังไม่มีข้อมูลสัญญาณจากบอท (มาพร้อมรายงานเช้าถัดไป)</div></div>`; return; }
+  const ev=boardEvents(), f=S.boardFilter||"all", nNew=ev.filter(isNewEv).length;
+  const show=ev.filter(e=>f==="all"||(f==="held"&&e.held)||(f==="asset"&&["invest","basket","rule"].includes(e.k)&&!e.held)
+    ||(f==="stock"&&["stock","screen","growth","growthw"].includes(e.k))||(f==="macro"&&["macro","stress"].includes(e.k)));
+  let h=`<section class="bhero"><div class="small">${nNew?"เรื่องใหม่ตั้งแต่เปิดครั้งก่อน":"ไม่มีเรื่องใหม่ตั้งแต่เปิดครั้งก่อน"}</div><div class="n">${nNew} เรื่อง</div>
+    <div class="small" style="margin-top:4px">อัปเดตจากบอท ${esc(thDate(MK.updated))} ${esc((MK.updated||"").slice(11,16))} น. · เป็นสถานะ ไม่ใช่คำสั่งซื้อขาย</div></section>`;
+  h+=`<div class="bfil">`+BF.map(([k,t])=>`<button data-bf="${k}" class="${f===k?"on":""}">${t}</button>`).join("")+`</div>`;
+  const today=(MK.updated||"").slice(0,10), yest=new Date(Date.parse(today)-864e5).toISOString().slice(0,10);
+  let last="";
+  show.forEach(e=>{ if(e.d!==last){ last=e.d; h+=`<div class="bday">${e.d===today?"วันนี้":e.d===yest?"เมื่อวาน":esc(thDate(e.d))}</div>`; }
+    const [ik,c,lab]=BK[e.k]||["trend","--muted",""];
+    h+=`<div class="bit ${isNewEv(e)?"new":""}" data-bgo="${e.k}" style="--bc:var(${c})"><div class="bi"><svg class="ic" viewBox="0 0 24 24">${BIC[ik]}</svg></div><div style="flex:1;min-width:0">
+      <div class="bt">${esc(e.t)}${e.from&&e.to?` <span class="small" style="white-space:nowrap">${ZE[e.from]||""}→${ZE[e.to]||""}</span>`:""}</div>${e.sub?`<div class="bs">${esc(e.sub)}</div>`:""}
+      <div class="bl"><span class="tag">${lab}</span>${e.held?'<span class="tag held">ถืออยู่</span>':""}<span class="go">ดู ›</span></div></div></div>`; });
+  if(!show.length) h+=`<div class="card" style="cursor:default;margin-top:12px"><div class="small">${ev.length?"ไม่มีเรื่องในหมวดนี้ช่วง 30 วัน":"ยังไม่มีเหตุการณ์ · บอทจะเริ่มบันทึกเมื่อมีสีเปลี่ยน หุ้นเข้า/หลุดรายชื่อ หรือธงใหม่"}</div></div>`;
+  const W=boardWaiting();
+  if(W.length) h+=`<div class="shead"><b>รอเงื่อนไข</b><a>สถานะตอนนี้</a></div><div class="card">`+W.map(([a,b,go])=>`<div class="bwait" data-bgo="${go}" style="cursor:pointer"><span>${esc(a)}</span><span class="r">${esc(b)}</span></div>`).join("")+`</div>`;
+  const U=MK.board.upcoming||[];
+  if(U.length) h+=`<div class="shead"><b>นัดสำคัญ</b><a>Spec หยุดเทรดช่วงข่าว</a></div><div class="card" style="cursor:default">`+U.map(u=>{ const dd=Math.round((Date.parse(u.d)-Date.parse(today))/864e5);
+      return `<div class="bwait"><span>${esc(u.t)}</span><span class="r">${esc(thDate(u.d))}${dd>0?` · อีก ${dd} วัน`:dd===0?" · วันนี้":""}</span></div>`; }).join("")+`</div>`;
+  h+=`<footer>สัญญาณจากบอททุกเช้า เก็บย้อนหลัง 30 วัน · "ถืออยู่" เทียบกับพอร์ตในเครื่องนี้เท่านั้น<br>เป็นสถานะและเงื่อนไขที่ควรจับตา ไม่ใช่คำแนะนำซื้อขาย การตัดสินใจเป็นของคุณ</footer>`;
+  el.innerHTML=h; dotify(el);
+}
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-bf]"); if(b){ S.boardFilter=b.dataset.bf; save(); renderBoard(); return; }
+  const g=ev.target.closest("#pageBoard [data-bgo]"); if(g) boardGo(g.dataset.bgo);
+});
+
+function refresh(){ ensure(); render(); if(S.tab==="salary") renderSalary(); if(S.tab==="plan") renderPlan(); if(S.tab==="today") renderToday(); if(S.tab==="horo") renderHoro(); if(S.tab==="board") renderBoard(); updateBoardBadge(); }
 function showTab(t){
+  if(S.tab==="board"&&t!=="board") markBoardSeen();   /* ออกจากหน้าสัญญาณ = อ่านแล้ว */
   S.tab=t; save(); document.body.dataset.tab=t;
-  $("pagePort").hidden=t!=="port"; $("pageSalary").hidden=t!=="salary"; $("pagePlan").hidden=t!=="plan"; $("pageToday").hidden=t!=="today"; $("pageHoro").hidden=t!=="horo";
+  $("pagePort").hidden=t!=="port"; $("pageSalary").hidden=t!=="salary"; $("pagePlan").hidden=t!=="plan"; $("pageToday").hidden=t!=="today"; $("pageHoro").hidden=t!=="horo"; $("pageBoard").hidden=t!=="board";
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
-  $("pageTitle").textContent=t==="salary"?"เงินเดือน":t==="plan"?"แผน & DCA":t==="today"?"สรุปวันนี้":t==="horo"?"ปฏิทินดวง":"พอร์ตของฉัน";
+  $("pageTitle").textContent=t==="salary"?"เงินเดือน":t==="plan"?"แผน & DCA":t==="today"?"สรุปวันนี้":t==="horo"?"ปฏิทินดวง":t==="board"?"กระดานสัญญาณ":"พอร์ตของฉัน";
   if(t==="salary") renderSalary();
   if(t==="today") renderToday();
   if(t==="plan") renderPlan();
   if(t==="horo") renderHoro();
+  if(t==="board") renderBoard();
+  updateBoardBadge();
   window.scrollTo(0,0);
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
 /* ---------- start ---------- */
 if(!S.seenToday){ S.seenToday=1; S.tab="today"; }  /* เปิดครั้งแรกหลังอัปเดต: พาไปหน้า "วันนี้" */
-ensure(); render(); showTab(["salary","plan","today","port","horo"].includes(S.tab)?S.tab:"today"); loadFx(); connect(); loadMarket();
+ensure(); render(); showTab(["salary","plan","today","port","horo","board"].includes(S.tab)?S.tab:"today"); loadFx(); connect(); loadMarket();
 setInterval(loadMarket,30*60*1000);
 /* เช็กเวอร์ชันใหม่: มือถือ/GitHub Pages เก็บหน้าเก่าไว้ได้ ถ้าเจอเวอร์ชันใหม่ให้โหลดหน้าใหม่ด้วย URL ใหม่ (ไม่ใช้ของที่เก็บไว้) */
 async function checkUpdate(){
@@ -1788,6 +1887,7 @@ async function checkUpdate(){
 $("appVer").textContent="เวอร์ชันแอป "+APP_VERSION;
 checkUpdate();
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) checkUpdate(); });
+document.addEventListener("visibilitychange",()=>{ if(document.hidden&&S.tab==="board") markBoardSeen(); });
 })();
 </script>
 </body>
