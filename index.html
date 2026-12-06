@@ -23,8 +23,14 @@
   --on-accent:#1a1408;--top1:#100f0d;--shadow:none;color-scheme:dark;
   --l-store:#d8b26a;--l-invest:#8fb3e8;--l-trend:#4cc38a;--l-spec:#e8866a;
 }
-/* ธีมสว่าง: ตามการตั้งค่าของมือถืออัตโนมัติ */
-@media (prefers-color-scheme: light){:root{
+/* ธีมสว่าง: ตามมือถือ (ค่าเริ่มต้น) หรือบังคับจากตั้งค่าในแอป (data-theme) */
+:root[data-theme="light"]{
+  --bg:#f6f3ee;--card:#fffdf9;--card2:#f0ece5;--line:#e9e4db;--text:#1d1b18;--muted:#7a7368;
+  --up:#1f8a5b;--down:#d1453b;--accent:#1d1b18;--on-accent:#fffdf9;--top1:#f6f3ee;--shadow:0 1px 2px rgba(60,40,10,.04),0 6px 18px rgba(60,40,10,.05);
+  --l-store:#a87b1f;--l-invest:#3a6db5;--l-trend:#1f8a5b;--l-spec:#c4592f;
+  --c-btc:#f08a0c;--c-gold:#cf9c16;--c-stock:#3d7cf0;--c-gpf:#7b5cf0;--c-hi:#16a06a;--c-normal:#1f9fbd;--c-jar:#e0607a;color-scheme:light;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
   --bg:#f6f3ee;--card:#fffdf9;--card2:#f0ece5;--line:#e9e4db;--text:#1d1b18;--muted:#7a7368;
   --up:#1f8a5b;--down:#d1453b;--accent:#1d1b18;--on-accent:#fffdf9;--top1:#f6f3ee;--shadow:0 1px 2px rgba(60,40,10,.04),0 6px 18px rgba(60,40,10,.05);
   --l-store:#a87b1f;--l-invest:#3a6db5;--l-trend:#1f8a5b;--l-spec:#c4592f;
@@ -472,7 +478,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.06-6";
+const APP_VERSION = "2026.12.06-7";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -889,17 +895,37 @@ $("addStock").onclick=()=>{const s={sym:"",shares:0,cost:0,price:0,updated:"",gr
 $("addJar").onclick=()=>{const j={name:"",balance:0,goal:0};
   openSheet("เพิ่มโหล",jarFields(j),v=>{if(!v[0]){toast("ใส่ชื่อโหลก่อน");return false;}j.name=v[0];j.balance=v[1];j.goal=v[2];j.id=uid();S.jars.push(j);});};
 $("btnHide").onclick=()=>{S.hidden=!S.hidden;save();refresh();};
+/* ธีม: ตามมือถือ / สว่าง / มืด / ตามเวลา (เก็บในเครื่อง) */
+const THEME_BG={light:"#f6f3ee",dark:"#100f0d"};
+function themeNow(){
+  const m=S.themeMode||"auto"; if(m==="light"||m==="dark") return m; if(m!=="time") return "";
+  const t=x=>{const [h,mi]=String(x||"").split(":").map(Number); return (h||0)*60+(mi||0);};
+  const d=new Date(), n=d.getHours()*60+d.getMinutes(), a=t(S.themeDark||"18:00"), b=t(S.themeLight||"06:00");
+  return (a<=b ? n>=a&&n<b : n>=a||n<b) ? "dark" : "light";
+}
+function applyTheme(){
+  const th=themeNow(), R=document.documentElement;
+  if(th) R.dataset.theme=th; else delete R.dataset.theme;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(x=>{ x.content=th?THEME_BG[th]:(x.media.includes("dark")?THEME_BG.dark:THEME_BG.light); });
+}
+applyTheme(); setInterval(applyTheme,60000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) applyTheme(); });
+const validTime=x=>/^([01]?\d|2[0-3])[:.][0-5]\d$/.test(x);
 $("btnSettings").onclick=()=>{
   openSheet("ตั้งค่า",[
+    {label:"ธีมสี",type:"select",value:S.themeMode||"auto",options:[{v:"auto",l:"ตามมือถือ"},{v:"time",l:"ตามเวลา (ตั้งเวลาด้านล่าง)"},{v:"light",l:"สว่างตลอด"},{v:"dark",l:"มืดตลอด"}]},
+    {label:"เริ่มโหมดมืด (ตามเวลา)",type:"text",value:S.themeDark||"18:00",hint:"เช่น 18:00"},
+    {label:"กลับเป็นโหมดสว่าง (ตามเวลา)",type:"text",value:S.themeLight||"06:00",hint:"เช่น 06:00"},
     {label:"เป้าหมายเงินสำรองรวม (บาท)",value:S.reserveGoal},
     {label:"อัตรา USD/THB ตั้งเอง",value:S.fxManual||"",hint:`ปล่อยว่างเพื่อใช้อัตราอัตโนมัติ${P.fx?` (ตอนนี้ ${fmt(P.fx,2)} ณ ${P.fxDate})`:""}`},
     {label:"สำรองข้อมูล — คัดลอกข้อความนี้เก็บไว้",type:"textarea",value:JSON.stringify(S),readonly:true},
     {label:"กู้คืนข้อมูล — วางข้อความสำรองที่นี่ (ถ้ามี)",type:"textarea",value:""}
   ],v=>{
-    if(v[3]){try{const d=JSON.parse(v[3]);S=Object.assign(structuredClone(DEFAULT),d);toast("กู้คืนข้อมูลแล้ว");return;}catch(e){toast("ข้อความสำรองไม่ถูกต้อง");return false;}}
-    S.reserveGoal=v[0]; S.fxManual=v[1]||0;
+    if(v[6]){try{const d=JSON.parse(v[6]);S=Object.assign(structuredClone(DEFAULT),d);toast("กู้คืนข้อมูลแล้ว");applyTheme();return;}catch(e){toast("ข้อความสำรองไม่ถูกต้อง");return false;}}
+    if(v[0]==="time"&&!(validTime(v[1])&&validTime(v[2]))){toast("ใส่เวลาแบบ 18:00");return false;}
+    S.themeMode=v[0]; S.themeDark=v[1].replace(".",":"); S.themeLight=v[2].replace(".",":"); applyTheme();
+    S.reserveGoal=v[3]; S.fxManual=v[4]||0;
   });
-  const ta=$("f2"); const copy=document.createElement("button"); copy.className="btn"; copy.style.marginTop="6px"; copy.textContent="คัดลอกข้อมูลสำรอง";
+  const ta=$("f5"); const copy=document.createElement("button"); copy.className="btn"; copy.style.marginTop="6px"; copy.textContent="คัดลอกข้อมูลสำรอง";
   copy.onclick=async()=>{try{await navigator.clipboard.writeText(ta.value);toast("คัดลอกแล้ว");}catch(e){ta.select();toast("เลือกข้อความแล้ว กดคัดลอกเอง");}};
   ta.parentNode.appendChild(copy);
 };
