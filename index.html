@@ -283,6 +283,7 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
     <div class="status"><span class="dot" id="dot"></span><span id="statusText">กำลังเชื่อมต่อ…</span></div>
   </section>
   <div id="planCmp"></div>
+  <div id="riskBox"></div>
 
   <section class="lsec" id="ls_store" style="--lc:var(--l-store)"><div class="lhead" data-layer="store"><div class="li"><svg class="ic" viewBox="0 0 24 24"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></div><div class="lt"><b>STORE</b><span>เก็บความมั่งคั่ง · ไม่ขาย</span></div><div class="lv money" id="lvStore">–</div><i class="chev">⌄</i></div><div class="lbody">
   <div class="card" data-edit="btc">
@@ -324,11 +325,12 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
   </div></section>
   <section class="lsec" id="ls_trend" style="--lc:var(--l-trend)"><div class="lhead" data-layer="trend"><div class="li"><svg class="ic" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><div class="lt"><b>เขียวแดง</b><span>หมุนเงินตามสัญญาณ CDC</span></div><div class="lv money" id="lvTrend">–</div><i class="chev">⌄</i></div><div class="lbody">
   <div id="trendBox"></div>
-  <div class="mini"><button id="addTrend">+ เพิ่มสินทรัพย์</button></div>
+  <div class="mini"><button id="addTrend">+ เพิ่มสินทรัพย์</button><button data-do="trade">📐 คำนวณขนาดเทรด</button></div>
 
   </div></section>
   <section class="lsec" id="ls_spec" style="--lc:var(--l-spec)"><div class="lhead" data-layer="spec"><div class="li"><svg class="ic" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><div class="lt"><b>SPEC</b><span>เทรดสั้น · ทุนที่ยอมเสียได้</span></div><div class="lv money" id="lvSpec">–</div><i class="chev">⌄</i></div><div class="lbody">
   <div id="specBox"></div>
+  <div class="mini"><button data-do="trade">📐 คำนวณขนาดเทรด</button></div>
   </div></section>
 
   <h2>เงินสำรอง</h2>
@@ -461,7 +463,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.06-2";
+const APP_VERSION = "2026.12.06-3";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -606,7 +608,7 @@ function render(){
   LV={store:storeVal+ +S.gpf.balance, storeOwn:storeVal, gpf:+S.gpf.balance, invest:L.invest, investCost:L.investCost, investN:L.investN,
       trend:L.trend, trendCap:L.trendCap, spec:L.spec, specCap:L.specCap, specStats:L.specStats, ready:!!(btcThb&&gpb)};
   LV.sum=LV.store+LV.invest+LV.trend+LV.spec;
-  $("planCmp").innerHTML=planCmpHTML();
+  setHTML("planCmp",planCmpHTML()); setHTML("riskBox",riskBoxHTML());
   Object.keys(LAYER_META).forEach(k=>{ const id="lv"+k[0].toUpperCase()+k.slice(1), pc=LV.sum?LV[k]/LV.sum*100:0;
     $(id).innerHTML=`฿${fmt(LV[k])}<span>${fmt(pc,0)}% · เป้า ${fmt(+S.layers.target[k]||0,0)}%</span>`;
     $("ls_"+k).classList.toggle("closed",!!S.lclosed[k]); });
@@ -964,9 +966,12 @@ function renderToday(){
   // 1) ยอดพอร์ต + กราฟ
   const pts=Object.entries(S.hist||{}).sort((a,b)=>a[0]<b[0]?-1:1).slice(-90);
   const first=pts.length?pts[0][1]:0, d=v.total-first;
+  const prevPt=pts.filter(p=>p[0]<isoToday()).pop(), dd=prevPt?v.total-prevPt[1]:null, ddp=prevPt&&prevPt[1]?dd/prevPt[1]*100:0;
   h+=`<section class="hero" style="text-align:center"><div class="lbl">พอร์ตที่บริหารเอง (ไม่รวม กบข./เงินในโหล)</div>
     <div class="total money price">${v.ready?"฿"+fmt(v.total):"รอราคา…"}</div>
-    ${v.ready&&pts.length>1?`<span class="chip money ${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))} ตั้งแต่ ${esc(thDate(pts[0][0]))}</span>${sparkSVG(pts)}`
+    ${v.ready&&pts.length>1?(dd!=null?`<span class="chip money ${dd>=0?"up":"down"}">วันนี้ ${dd>=0?"+":"−"}฿${fmt(Math.abs(dd))} (${dd>=0?"+":"−"}${fmt(Math.abs(ddp),2)}%)</span>
+      <div class="small money" style="margin-top:6px">ตั้งแต่ ${esc(thDate(pts[0][0]))} <span class="${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))}</span></div>`
+      :`<span class="chip money ${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))} ตั้งแต่ ${esc(thDate(pts[0][0]))}</span>`)+sparkSVG(pts)
       :`<div class="small" style="margin-top:6px">กราฟมูลค่าจะเริ่มแสดงเมื่อมีข้อมูล 2 วันขึ้นไป (แอปจดให้ทุกวันที่เปิด)</div>`}</section>`;
   h=staleBanner()+h;
   h+=horoStrip();   // ดวงวันนี้ (แสดงเมื่อนำเข้าดวงแล้ว)
@@ -984,18 +989,6 @@ function renderToday(){
   }
   // 3) วันนี้มีอะไรเปลี่ยน (สรุปจากกระดานสัญญาณ)
   h+=changeCard(T);
-  // 6) เครื่องมือความเสี่ยง (แตะเพื่อดูรายละเอียด)
-  if(MK&&MK.risk&&v.ready&&v.total>0){
-    const now=riskOf({gold:v.gold,stocks:v.stocks,btc:v.btc,cash:v.cash}), top=RC_CATS.reduce((a,c)=>now.rc[c]>now.rc[a]?c:a,"gold");
-    const sc=Object.values(MK.risk.scenarios||{}), worst=sc.map(x=>[x.label,RC_CATS.reduce((t,c)=>t+(now.w[c]||0)*(x.ret[c]||0),0)]).sort((a,b)=>a[1]-b[1])[0];
-    const vs=volScale(), hot=vs?Object.entries(vs).filter(([c,x])=>x.ratio>1.1):[];
-    const line=(act,t,r)=>`<div class="line" data-do="${act}"><span>${t}</span><span class="small" style="text-align:right">${r} <span class="go">›</span></span></div>`;
-    h+=`<div class="shead"><b>ความเสี่ยงและขนาด</b></div><div class="list">`+
-      line("risk","ใครทำให้พอร์ตแกว่ง",`${esc(RC_NAME[top])} ${fmt(now.rc[top]*100,0)}%`)+
-      (worst?line("stress","ถ้าเกิดเหตุการณ์แบบในอดีต",`แย่สุด ${fmt(worst[1]*100,1)}%`):"")+
-      (vs?line("vol","ปรับขนาดตามความผันผวน",hot.length?hot.map(([c,x])=>`${esc(RC_NAME[c])} ×${fmt(x.ratio,1)}`).join(", "):"แกว่งปกติ"):"")+
-      line("trade","คำนวณขนาดเทรด","ทอง / BTC")+`</div>`;
-  }
   h+=`<footer>สรุปตลาดมาจากบอททุกเช้า · ตัวเลขพอร์ตคำนวณในเครื่องนี้เท่านั้น<br>เป็นสถานะและข้อมูลประกอบ ไม่ใช่คำแนะนำซื้อขาย การตัดสินใจเป็นของคุณ</footer>`;
   el.innerHTML=h;
 }
@@ -1008,7 +1001,7 @@ function staleBanner(){
   return `<div class="stale"><span>⏳</span><div><b>ข้อมูลตลาดเก่า ${Math.floor(hrs/24)} วัน</b>อัปเดตล่าสุด ${esc(thDate(MK.updated))} ${esc(MK.updated.slice(11,16))} น. · บอทยังไม่ส่งรอบใหม่ สีและสัญญาณในแอปอาจไม่ตรงกับตอนนี้ (ราคา BTC/ทองยังสด)</div></div>`;
 }
 /* การ์ด "วันนี้มีอะไรเปลี่ยน": ความเครียด + เหตุการณ์ล่าสุดจากกระดาน ≤3 + เงื่อนไขที่ใกล้ครบที่สุด */
-const EV_RANK={rule:0,invest:1,stress:2,basket:3,macro:4,growthw:5,stock:6,screen:7,growth:8};
+const EV_RANK={rule:0,weekly:1,invest:1,stress:2,basket:3,macro:4,growthw:5,stock:6,screen:7,growth:8};
 function nearestRule(){
   const g=signalOf("Gold"), b=signalOf("BTC"), nm={Gold:"ทองคำ",BTC:"Bitcoin"};
   const met=[["Gold",g],["BTC",b]].find(([,s])=>s&&s.rule_met); if(met) return `<b>${nm[met[0]]}</b> ครบกติกามวลชน → CDC 🎯 ตรวจกราฟเองก่อนตัดสินใจ`;
@@ -1033,6 +1026,20 @@ function changeCard(T){
   }
   const nr=nearestRule(); if(nr) h+=`<div class="near">${nr}</div>`;
   return h+`</div>`;
+}
+/* เขียน innerHTML เฉพาะเมื่อเปลี่ยน (render ถูกเรียกทุกครั้งที่ราคาขยับ ไม่ให้ปุ่มกระพริบ/แตะพลาด) */
+function setHTML(id,html){ const e=$(id); if(e&&e._h!==html){ e._h=html; e.innerHTML=html; dotify(e); } }
+/* ความเสี่ยงของพอร์ต (หน้าพอร์ต ใต้เทียบแผน) */
+function riskBoxHTML(){
+  const v=catValues(); if(!(MK&&MK.risk&&v.ready&&v.total>0)) return "";
+  const now=riskOf({gold:v.gold,stocks:v.stocks,btc:v.btc,cash:v.cash}), top=RC_CATS.reduce((a,c)=>now.rc[c]>now.rc[a]?c:a,"gold");
+  const sc=Object.values(MK.risk.scenarios||{}), worst=sc.map(x=>[x.label,RC_CATS.reduce((t,c)=>t+(now.w[c]||0)*(x.ret[c]||0),0)]).sort((a,b)=>a[1]-b[1])[0];
+  const vs=volScale(), hot=vs?Object.entries(vs).filter(([c,x])=>x.ratio>1.1):[];
+  const line=(act,t,r)=>`<div class="line" data-do="${act}"><span>${t}</span><span class="small" style="text-align:right">${r} <span class="go">›</span></span></div>`;
+  return `<div class="shead"><b>ความเสี่ยงของพอร์ต</b><span class="small">ทอง·หุ้น·BTC·เงินสด</span></div><div class="list">`+
+    line("risk","ใครทำให้พอร์ตแกว่ง",`${esc(RC_NAME[top])} ${fmt(now.rc[top]*100,0)}%`)+
+    (worst?line("stress","ถ้าเกิดเหตุการณ์แบบในอดีต",`แย่สุด ${fmt(worst[1]*100,1)}%`):"")+
+    (vs?line("vol","ปรับขนาดตามความผันผวน",hot.length?hot.map(([c,x])=>`${esc(RC_NAME[c])} ×${fmt(x.ratio,1)}`).join(", "):"แกว่งปกติ"):"")+`</div>`;
 }
 /* เทียบแผน 4 ชั้น (หน้าพอร์ต ใต้มูลค่ารวม) */
 function planCmpHTML(){
@@ -1103,7 +1110,7 @@ function todayAction(a){
   if(a==="stress") return openPanel("ถ้าเกิดเหตุการณ์แบบในอดีตอีก",stressDetail(v));
   if(a==="vol") return openPanel("ปรับขนาดตามความผันผวน",volSizingSection(v));
 }
-document.addEventListener("click",ev=>{ const t=ev.target.closest("[data-do]"); if(!t||!(t.closest("#pageToday")||t.closest("#sheet")||t.closest("#planCmp"))) return;
+document.addEventListener("click",ev=>{ const t=ev.target.closest("[data-do]"); if(!t||!(t.closest("#pageToday")||t.closest("#sheet")||t.closest("#planCmp")||t.closest("#riskBox")||t.closest("#ls_trend")||t.closest("#ls_spec"))) return;
   ev.stopPropagation(); if(t.dataset.do==="layer") goLayer(t.dataset.l); else if(t.dataset.do==="bgo") boardGo(t.dataset.k); else todayAction(t.dataset.do); });
 const VS_CAT={gold:["gold"],stocks:Object.keys(GROUPS),btc:["btc"]};
 function volSizingSection(v){
@@ -1831,7 +1838,7 @@ document.addEventListener("click",e=>{
 /* ---------- กระดานสัญญาณ (เหตุการณ์จากบอท market.json → board; "ถืออยู่" เทียบกับพอร์ตในเครื่องนี้เท่านั้น) ---------- */
 const BK={rule:["store","--accent","กติกามวลชน→CDC"],invest:["invest","--l-invest","Invest"],basket:["trend","--l-trend","เขียวแดง"],
   stock:["store","--l-store","หุ้นปันผล"],screen:["store","--l-store","คัดหุ้นปันผล"],growth:["invest","--l-invest","คัดหุ้นเติบโต"],
-  growthw:["invest","--l-invest","หุ้นเติบโต"],stress:["warn","--down","ตลาด"],macro:["trend","--muted","มหภาค"]};
+  growthw:["invest","--l-invest","หุ้นเติบโต"],weekly:["invest","--l-invest","ปิดสัปดาห์"],stress:["warn","--down","ตลาด"],macro:["trend","--muted","มหภาค"]};
 const BIC={store:ICON_P.store,invest:ICON_P.invest,trend:ICON_P.trend,warn:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>'};
 const BF=[["all","ทั้งหมด"],["held","ของที่ถือ"],["asset","สินทรัพย์"],["stock","หุ้น"],["macro","มหภาค"]];
 function heldSyms(){ return new Set([...(S.stocks||[]).map(x=>x.sym),...((S.layers&&S.layers.invest)||[]).map(x=>x.sym)].filter(Boolean)); }
@@ -1841,7 +1848,15 @@ function boardEvents(){
   const H=heldSyms();
   return (B.events||[]).map(e=>({...e,held:[e.a,...(e.syms||[])].some(x=>x&&H.has(x))}))
     .filter(e=>e.k!=="growthw"||e.held)   // หุ้นเติบโตเปลี่ยนสี: แสดงเฉพาะตัวที่ถือ
+    .map(e=>e.k!=="weekly"?e:{...e,held:false,sub:[e.sub,weeklyHeld()].filter(Boolean).join(" · ")})
     .sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+}
+/* หุ้นเติบโตที่ถือ (ในเครื่องนี้) ที่ W แดง → ใช้เติมในเหตุการณ์ปิดสัปดาห์ */
+function weeklyHeld(){
+  const G=MK&&MK.growth&&MK.growth.stocks||{}, inv=((S.layers&&S.layers.invest)||[]).filter(x=>x.sym&&G[x.sym]);
+  if(!inv.length) return "";
+  const red=inv.filter(x=>!isBull(G[x.sym].cdc_w)).map(x=>x.sym);
+  return red.length?`หุ้นเติบโตที่ถือ W แดง: ${red.join(", ")} (แบบ B: ออก)`:`หุ้นเติบโตที่ถือ ${inv.length} ตัว W เขียวทั้งหมด`;
 }
 function isNewEv(e){
   if(Array.isArray(S.boardSeen)) return !S.boardSeen.includes(evKey(e));
@@ -1859,7 +1874,7 @@ function boardWaiting(){
   return out;
 }
 function boardGo(k){
-  if(k==="invest"||k==="growthw") return goLayer("invest");
+  if(k==="invest"||k==="growthw"||k==="weekly") return goLayer("invest");
   if(k==="basket"||k==="trend") return goLayer("trend");
   if(k==="stock"||k==="rule") return goLayer("store");
   if(k==="screen") return dividendPanel();
