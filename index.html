@@ -247,6 +247,20 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
 .bwait{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.5}
 .bwait:last-child{border-bottom:0}
 .bwait .r{text-align:right;color:var(--muted);font-size:13px;max-width:58%}
+
+/* รอบ 1: วันนี้มีอะไรเปลี่ยน / ข้อมูลเก่า / เทียบแผนหน้าพอร์ต */
+.stale{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;margin:0 0 12px;background:color-mix(in srgb,var(--c-gold) 20%,var(--card));font-size:13px;line-height:1.6}
+.stale b{display:block;font-size:14px}
+.lcard .pc.off{background:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--text)}
+.chg .ev{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.chg .ev .ei{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--bc) 16%,transparent);color:var(--bc)}
+.chg .ev .ei .ic{width:15px;height:15px}
+.chg .ev .et{font-size:14px;font-weight:600;line-height:1.5}
+.chg .ev .es{font-size:12.5px;color:var(--muted);line-height:1.5}
+.chg .ev .go{margin-left:auto;color:var(--muted);align-self:center}
+.chg .near{border-top:1px solid var(--line);margin-top:2px;padding-top:10px;font-size:13px;color:var(--muted);line-height:1.6}
+.chg .near b{color:var(--text);font-weight:600}
+#planCmp .card{margin-top:12px}
 </style>
 </head>
 <body>
@@ -268,6 +282,7 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
     <div class="legend" id="legend"></div>
     <div class="status"><span class="dot" id="dot"></span><span id="statusText">กำลังเชื่อมต่อ…</span></div>
   </section>
+  <div id="planCmp"></div>
 
   <section class="lsec" id="ls_store" style="--lc:var(--l-store)"><div class="lhead" data-layer="store"><div class="li"><svg class="ic" viewBox="0 0 24 24"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></div><div class="lt"><b>STORE</b><span>เก็บความมั่งคั่ง · ไม่ขาย</span></div><div class="lv money" id="lvStore">–</div><i class="chev">⌄</i></div><div class="lbody">
   <div class="card" data-edit="btc">
@@ -446,7 +461,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.06-1";
+const APP_VERSION = "2026.12.06-2";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -591,6 +606,7 @@ function render(){
   LV={store:storeVal+ +S.gpf.balance, storeOwn:storeVal, gpf:+S.gpf.balance, invest:L.invest, investCost:L.investCost, investN:L.investN,
       trend:L.trend, trendCap:L.trendCap, spec:L.spec, specCap:L.specCap, specStats:L.specStats, ready:!!(btcThb&&gpb)};
   LV.sum=LV.store+LV.invest+LV.trend+LV.spec;
+  $("planCmp").innerHTML=planCmpHTML();
   Object.keys(LAYER_META).forEach(k=>{ const id="lv"+k[0].toUpperCase()+k.slice(1), pc=LV.sum?LV[k]/LV.sum*100:0;
     $(id).innerHTML=`฿${fmt(LV[k])}<span>${fmt(pc,0)}% · เป้า ${fmt(+S.layers.target[k]||0,0)}%</span>`;
     $("ls_"+k).classList.toggle("closed",!!S.lclosed[k]); });
@@ -952,9 +968,10 @@ function renderToday(){
     <div class="total money price">${v.ready?"฿"+fmt(v.total):"รอราคา…"}</div>
     ${v.ready&&pts.length>1?`<span class="chip money ${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))} ตั้งแต่ ${esc(thDate(pts[0][0]))}</span>${sparkSVG(pts)}`
       :`<div class="small" style="margin-top:6px">กราฟมูลค่าจะเริ่มแสดงเมื่อมีข้อมูล 2 วันขึ้นไป (แอปจดให้ทุกวันที่เปิด)</div>`}</section>`;
+  h=staleBanner()+h;
   h+=horoStrip();   // ดวงวันนี้ (แสดงเมื่อนำเข้าดวงแล้ว)
   // 2) การ์ด 4 พอร์ต (แตะ = ไปหน้าพอร์ตที่ชั้นนั้น)
-  if(LV){ const tg=S.layers.target, pc=k=>LV.sum?LV[k]/LV.sum*100:0, st=LV.specStats||{n:0};
+  if(LV){ const tg=S.layers.target, pc=k=>LV.sum?LV[k]/LV.sum*100:0, st=LV.specStats||{n:0}, ts=Object.keys(LAYER_META).reduce((t,k)=>t+(+tg[k]||0),0)||1, tp=k=>(+tg[k]||0)*100/ts;
     const plp=(c,v)=>c>0?`<span class="${cls(v-c)}">${sign(v-c)}${fmt((v-c)/c*100,1)}%</span>`:"";
     const sub={store:`ทอง·BTC·ปันผล·กบข.`,
       invest:LV.investN?`${LV.investN} ตัว ${plp(LV.investCost,LV.invest)}`:"ยังไม่มีหุ้น",
@@ -962,33 +979,11 @@ function renderToday(){
       spec:st.n?`${st.n} ไม้ · ${st.avg>=0?"+":""}${fmt(st.avg,2)}R`:(LV.specCap?`ทุน ฿${fmt(LV.specCap)}`:"ยังไม่มีบันทึก")};
     const warn={trend:LV.trendCap>0&&LV.trend<=LV.trendCap*(1-(+S.layers.stop||50)/100), spec:LV.specCap>0&&LV.spec<=LV.specCap*(1-(+S.layers.stop||50)/100)};
     h+=`<div class="lgrid">`+Object.entries(LAYER_META).map(([k,[ic,nm,c]])=>`<button class="lcard" data-do="layer" data-l="${k}" style="--lc:var(${c})">
-      <div class="li">${icon(k)}</div>${warn[k]?'<i class="dot"></i>':""}<span class="pc">${fmt(pc(k),0)}%</span><b>${nm.toUpperCase()}</b>
+      <div class="li">${icon(k)}</div>${warn[k]?'<i class="dot"></i>':""}<span class="pc ${Math.abs(pc(k)-tp(k))>S.plan.band?"off":""}">${fmt(pc(k),0)}% · เป้า ${fmt(tp(k),0)}</span><b>${nm.toUpperCase()}</b>
       <div class="v money price">${LV.ready||k!=="store"?"฿"+fmt(LV[k]):"รอราคา…"}</div><div class="s">${sub[k]}</div></button>`).join("")+`</div>`;
   }
-  // 3) ตลาดวันนี้ (สรุป)
-  h+=`<div class="shead"><b>ตลาดวันนี้</b>${T?`<a data-do="market">ดูทั้งหมด ›</a>`:""}</div>`;
-  if(T){ const st=T.stress;
-    h+=`<div class="card" data-do="market"><div class="row"><span style="font-size:20px;font-weight:700">${esc(st.label)}</span><span class="small">${st.score}/${st.of} สัญญาณ</span></div>
-      <div class="small" style="line-height:1.6;margin-top:2px">${st.on.length?esc(st.on.map(x=>x.replace(/\s*\(.*\)$/,"")).join(" · ")):esc(STRESS_TXT[st.level]||"")}</div>
-      <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:4px">`+
-      T.trends.filter(t=>["Gold","BTC","S&P500"].includes(t.name)).map(t=>`<div class="row" style="padding:6px 0"><span>${esc(TN[t.name]||t.name)}</span><span style="white-space:nowrap">W${t.w_emoji||"⚪"} D${t.d_emoji||"⚪"} <b>${esc(t.label)}</b></span></div>`).join("")+`</div></div>`;
-  } else h+=`<div class="card" style="cursor:default"><div class="small">ยังไม่มีข้อมูลสรุปจากบอท (มาพร้อมรายงานเช้าถัดไป)</div></div>`;
-  // 4) เทียบแผน: แถบตอนนี้ vs เป้า (แตะ = เปิดหน้าแผน & DCA)
-  h+=`<div class="shead"><b>เทียบแผน</b><a data-do="plan">แผน & DCA ›</a></div>`;
-  if(LV&&LV.ready&&LV.sum>0){ const tg=S.layers.target, ts=Object.keys(LAYER_META).reduce((t,k)=>t+(+tg[k]||0),0)||1;
-    const bar=f=>`<div class="stack">`+Object.entries(LAYER_META).map(([k,[,,c]])=>{ const w=f(k); return w>0?`<div style="width:${w}%;background:var(${c})"></div>`:""; }).join("")+`</div>`;
-    const big=Object.keys(LAYER_META).map(k=>[k,LV[k]/LV.sum*100-(+tg[k]||0)*100/ts]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];
-    h+=`<div class="card pcmp" data-do="plan"><div class="row" style="gap:10px"><span class="k">ตอนนี้</span><div style="flex:1">${bar(k=>LV[k]/LV.sum*100)}</div></div>
-      <div class="row" style="gap:10px;margin-top:8px"><span class="k">เป้า</span><div style="flex:1">${bar(k=>(+tg[k]||0)*100/ts)}</div></div>
-      <div class="legend" style="margin-top:10px">${Object.entries(LAYER_META).map(([k,[ic,nm,c]])=>`<span><i style="background:var(${c})"></i>${nm} ${fmt(LV[k]/LV.sum*100,0)}/${fmt(+tg[k]||0,0)}</span>`).join("")}</div>
-      <div class="small" style="margin-top:6px">${Math.abs(big[1])<=S.plan.band?"ทุกชั้นใกล้เป้า":`ห่างมากสุด: ${LAYER_META[big[0]][1]} ${big[1]>0?"เกิน":"ขาด"} ${fmt(Math.abs(big[1]),0)} จุด`}</div>
-      <div class="cta"><button data-do="plan">🎯 ดูแผนละเอียด</button><button class="p" data-do="dca">＋ แบ่งเงิน DCA</button></div></div>`;
-  } else h+=`<div class="card" style="cursor:default"><div class="small">${LV&&LV.ready?"กรอกยอดในแท็บพอร์ตก่อน":"รอราคา BTC/ทองสักครู่…"}</div></div>`;
-  // 5) กติกาของคุณ
-  h+=`<div class="shead"><b>กติกาของคุณ</b><a>มวลชน → CDC</a></div><div class="card" style="cursor:default">`;
-  ["Gold","BTC"].forEach(a=>{ const s=signalOf(a);
-    h+=`<div class="row" style="padding:5px 0"><span>${a==="Gold"?"ทองคำ":"Bitcoin"}</span>${s?(s.rule_met?'<span class="tag ok">🎯 ครบเงื่อนไข</span>':`<span class="chip">มวลชน${s.crowd_fear?"กลัว ✓":"ยังไม่กลัว"} · CDC ${esc(s.cdc_emoji||"")}</span>`):'<span class="small">ไม่มีข้อมูล</span>'}</div>`; });
-  h+=`</div>`;
+  // 3) วันนี้มีอะไรเปลี่ยน (สรุปจากกระดานสัญญาณ)
+  h+=changeCard(T);
   // 6) เครื่องมือความเสี่ยง (แตะเพื่อดูรายละเอียด)
   if(MK&&MK.risk&&v.ready&&v.total>0){
     const now=riskOf({gold:v.gold,stocks:v.stocks,btc:v.btc,cash:v.cash}), top=RC_CATS.reduce((a,c)=>now.rc[c]>now.rc[a]?c:a,"gold");
@@ -1006,6 +1001,52 @@ function renderToday(){
 }
 
 /* แผ่นรายละเอียด (เลื่อนขึ้นจากด้านล่าง) */
+/* แถบเตือนเมื่อข้อมูลบอทเก่า (GitHub เคยไม่รันรอบเช้า) */
+function staleBanner(){
+  if(!MK||!MK.updated) return "";
+  const hrs=(Date.now()-Date.parse(MK.updated))/36e5; if(hrs<27) return "";
+  return `<div class="stale"><span>⏳</span><div><b>ข้อมูลตลาดเก่า ${Math.floor(hrs/24)} วัน</b>อัปเดตล่าสุด ${esc(thDate(MK.updated))} ${esc(MK.updated.slice(11,16))} น. · บอทยังไม่ส่งรอบใหม่ สีและสัญญาณในแอปอาจไม่ตรงกับตอนนี้ (ราคา BTC/ทองยังสด)</div></div>`;
+}
+/* การ์ด "วันนี้มีอะไรเปลี่ยน": ความเครียด + เหตุการณ์ล่าสุดจากกระดาน ≤3 + เงื่อนไขที่ใกล้ครบที่สุด */
+const EV_RANK={rule:0,invest:1,stress:2,basket:3,macro:4,growthw:5,stock:6,screen:7,growth:8};
+function nearestRule(){
+  const g=signalOf("Gold"), b=signalOf("BTC"), nm={Gold:"ทองคำ",BTC:"Bitcoin"};
+  const met=[["Gold",g],["BTC",b]].find(([,s])=>s&&s.rule_met); if(met) return `<b>${nm[met[0]]}</b> ครบกติกามวลชน → CDC 🎯 ตรวจกราฟเองก่อนตัดสินใจ`;
+  const half=[["BTC",b],["Gold",g]].find(([,s])=>s&&s.crowd_fear); if(half) return `ใกล้ที่สุด: <b>${nm[half[0]]}</b> มวลชนกลัว ✓ · รอ CDC กลับตัว`;
+  return (g||b)?"ทอง/BTC ยังไม่ครบข้อ \"มวลชนกลัว\" · กติกายังไม่ใกล้ครบ":"";
+}
+function changeCard(T){
+  let h=`<div class="shead"><b>วันนี้มีอะไรเปลี่ยน</b>${MK&&MK.board?`<a data-do="board">ดูทั้งหมด ›</a>`:""}</div>`;
+  if(!T) return h+`<div class="card" style="cursor:default"><div class="small">ยังไม่มีข้อมูลสรุปจากบอท (มาพร้อมรายงานเช้าถัดไป)</div></div>`;
+  const st=T.stress, day=(MK.updated||"").slice(0,10);
+  const ev=boardEvents().filter(e=>e.d===day).sort((a,b)=>(b.held-a.held)||((EV_RANK[a.k]??9)-(EV_RANK[b.k]??9)));
+  h+=`<div class="card chg" style="cursor:default"><div data-do="market" style="cursor:pointer;padding-bottom:10px"><div class="row"><span style="font-size:20px;font-weight:700">${esc(st.label)}</span><span class="small">${st.score}/${st.of} สัญญาณ ›</span></div>
+    <div class="small" style="line-height:1.6;margin-top:2px">${st.on.length?esc(st.on.map(x=>x.replace(/\s*\(.*\)$/,"")).join(" · ")):esc(STRESS_TXT[st.level]||"")}</div></div>`;
+  if(ev.length){
+    h+=ev.slice(0,3).map(e=>{ const [ik,c,lab]=BK[e.k]||["trend","--muted",""];
+      return `<div class="ev" data-do="bgo" data-k="${e.k}" style="--bc:var(${c})"><div class="ei"><svg class="ic" viewBox="0 0 24 24">${BIC[ik]}</svg></div>
+        <div style="min-width:0"><div class="et">${esc(e.t)}${e.from&&e.to?` <span class="small" style="white-space:nowrap">${ZE[e.from]||""}→${ZE[e.to]||""}</span>`:""}</div><div class="es">${esc(lab)}${e.held?" · ถืออยู่":""}</div></div><span class="go">›</span></div>`; }).join("");
+    if(ev.length>3) h+=`<div class="ev" data-do="board" style="justify-content:center;color:var(--accent);font-size:13px">อีก ${ev.length-3} เรื่องในหน้าสัญญาณ ›</div>`;
+  } else {
+    h+=`<div class="small" style="border-top:1px solid var(--line);padding:10px 0 4px">วันนี้ไม่มีสัญญาณเปลี่ยน · สีตอนนี้</div>`+
+      T.trends.filter(t=>["Gold","BTC","S&P500"].includes(t.name)).map(t=>`<div class="row" style="padding:5px 0"><span>${esc(TN[t.name]||t.name)}</span><span style="white-space:nowrap">W${t.w_emoji||"⚪"} D${t.d_emoji||"⚪"} <b>${esc(t.label)}</b></span></div>`).join("");
+  }
+  const nr=nearestRule(); if(nr) h+=`<div class="near">${nr}</div>`;
+  return h+`</div>`;
+}
+/* เทียบแผน 4 ชั้น (หน้าพอร์ต ใต้มูลค่ารวม) */
+function planCmpHTML(){
+  if(!(LV&&LV.ready&&LV.sum>0)) return "";
+  const tg=S.layers.target, ts=Object.keys(LAYER_META).reduce((t,k)=>t+(+tg[k]||0),0)||1;
+  const bar=f=>`<div class="stack">`+Object.entries(LAYER_META).map(([k,[,,c]])=>{ const w=f(k); return w>0?`<div style="width:${w}%;background:var(${c})"></div>`:""; }).join("")+`</div>`;
+  const big=Object.keys(LAYER_META).map(k=>[k,LV[k]/LV.sum*100-(+tg[k]||0)*100/ts]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];
+  return `<div class="card pcmp" style="cursor:default"><div class="row" style="margin-bottom:10px"><b style="font-size:15px">เทียบแผน 4 ชั้น</b><span class="small">ไม่รวมเงินสำรอง/โหล · Store รวม กบข.</span></div>
+    <div class="row" style="gap:10px"><span class="k">ตอนนี้</span><div style="flex:1">${bar(k=>LV[k]/LV.sum*100)}</div></div>
+    <div class="row" style="gap:10px;margin-top:8px"><span class="k">เป้า</span><div style="flex:1">${bar(k=>(+tg[k]||0)*100/ts)}</div></div>
+    <div class="legend" style="margin-top:10px">${Object.entries(LAYER_META).map(([k,[ic,nm,c]])=>`<span><i style="background:var(${c})"></i>${nm} ${fmt(LV[k]/LV.sum*100,0)}/${fmt((+tg[k]||0)*100/ts,0)}</span>`).join("")}</div>
+    <div class="small" style="margin-top:6px">${Math.abs(big[1])<=S.plan.band?"ทุกชั้นใกล้เป้า":`ห่างมากสุด: ${LAYER_META[big[0]][1]} ${big[1]>0?"เกิน":"ขาด"} ${fmt(Math.abs(big[1]),0)} จุด`}</div>
+    <div class="cta"><button data-do="plan">🎯 ดูแผนละเอียด</button><button class="p" data-do="dca">＋ แบ่งเงิน DCA</button></div></div>`;
+}
 function openPanel(title,html){
   sheet.innerHTML=`<div class="grab"></div><h3>${esc(title)}</h3>${html}<button class="btn" id="pClose" style="width:100%;margin-top:16px">ปิด</button>`;
   bg.classList.add("open"); sheet.scrollTop=0; $("pClose").onclick=closeSheet;
@@ -1053,6 +1094,7 @@ function todayAction(a){
   if(a==="dca"){ closeSheet(); showTab("plan"); setTimeout(()=>{ const i=$("dcaAmt"); if(i){ i.scrollIntoView({block:"center"}); i.focus(); } },50); return; }
   if(a==="market"&&MK&&MK.today) return openPanel("ตลาดวันนี้",marketDetail());
   if(a==="plan"){ closeSheet(); showTab("plan"); return; }
+  if(a==="board"){ closeSheet(); showTab("board"); return; }
   if(a==="horo"){ const o=horoDay(new Date()); if(o) openPanel("ดวงวันนี้",horoDayDetail(o)); return; }
   if(a==="horotab"){ closeSheet(); showTab("horo"); return; }
   if(a==="trade") return openPanel("คำนวณขนาดเทรด",tradeCalcHTML());
@@ -1061,8 +1103,8 @@ function todayAction(a){
   if(a==="stress") return openPanel("ถ้าเกิดเหตุการณ์แบบในอดีตอีก",stressDetail(v));
   if(a==="vol") return openPanel("ปรับขนาดตามความผันผวน",volSizingSection(v));
 }
-document.addEventListener("click",ev=>{ const t=ev.target.closest("[data-do]"); if(!t||!(t.closest("#pageToday")||t.closest("#sheet"))) return;
-  ev.stopPropagation(); if(t.dataset.do==="layer") goLayer(t.dataset.l); else todayAction(t.dataset.do); });
+document.addEventListener("click",ev=>{ const t=ev.target.closest("[data-do]"); if(!t||!(t.closest("#pageToday")||t.closest("#sheet")||t.closest("#planCmp"))) return;
+  ev.stopPropagation(); if(t.dataset.do==="layer") goLayer(t.dataset.l); else if(t.dataset.do==="bgo") boardGo(t.dataset.k); else todayAction(t.dataset.do); });
 const VS_CAT={gold:["gold"],stocks:Object.keys(GROUPS),btc:["btc"]};
 function volSizingSection(v){
   const vs=volScale(); if(!vs) return "";
@@ -1203,7 +1245,7 @@ function goalBar(label,val,tot,tgt,color,o={}){
 }
 function renderPlan(){
   const el=$("pagePlan"), v=catValues(), p=S.plan, tg=S.layers.target;
-  let h=`<button class="back" data-act="back">‹ กลับหน้าวันนี้</button>`;
+  let h=`<button class="back" data-act="back">‹ กลับหน้า${S.planFrom==="port"?"พอร์ต":"วันนี้"}</button>`;
   const sum=LV?LV.sum:0;
   h+=`<section class="hero"><div class="lbl">4 พอร์ตรวมกัน (รวม กบข. · ไม่รวมเงินสำรอง/เงินในโหล)</div>
     <div class="total money price">${LV&&LV.ready?"฿"+fmt(sum):"รอราคา…"}</div>
@@ -1301,7 +1343,7 @@ $("pagePlan").addEventListener("click",ev=>{
   if(a==="record"){ recordSheet(lastSuggest&&lastSuggest.r); return; }
   if(a==="editPlan"){ editPlanSheet(); return; }
   if(a==="editLayers"){ editLayersSheet(); return; }
-  if(a==="back"){ showTab("today"); return; }
+  if(a==="back"){ showTab(S.planFrom==="port"?"port":"today"); return; }
   if(a==="volAdj"){ S.plan.volAdj=t.checked; save(); if(lastSuggest) lastSuggest={A:lastSuggest.A,r:suggestLayers(lastSuggest.A)}; renderPlan(); return; }
   if(a==="gpfSim"){ if(gpfSim){gpfSim=null;renderPlan();} else gpfSimSheet(); return; }
   if(a==="dca"){ const i=S.dca.findIndex(d=>d.id===t.dataset.id); if(i<0) return; const d=S.dca[i];
@@ -1857,6 +1899,7 @@ document.addEventListener("click",ev=>{
 
 function refresh(){ ensure(); render(); if(S.tab==="salary") renderSalary(); if(S.tab==="plan") renderPlan(); if(S.tab==="today") renderToday(); if(S.tab==="horo") renderHoro(); if(S.tab==="board") renderBoard(); updateBoardBadge(); }
 function showTab(t){
+  if(t==="plan"&&S.tab!=="plan") S.planFrom=S.tab;   /* ปุ่มกลับของหน้าแผน */
   if(S.tab==="board"&&t!=="board") markBoardSeen();   /* ออกจากหน้าสัญญาณ = อ่านแล้ว */
   S.tab=t; save(); document.body.dataset.tab=t;
   $("pagePort").hidden=t!=="port"; $("pageSalary").hidden=t!=="salary"; $("pagePlan").hidden=t!=="plan"; $("pageToday").hidden=t!=="today"; $("pageHoro").hidden=t!=="horo"; $("pageBoard").hidden=t!=="board";
