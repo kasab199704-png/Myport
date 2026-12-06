@@ -457,20 +457,28 @@ const DEFAULT = {
 /* เป้าสัดส่วนชั้น (แกน-ดาวบริวาร): Store เป็นแกน รวม กบข. · Spec เท่าที่ยอมเสียหมดได้ — ค่าเริ่มต้น แก้ได้ในหน้าแผน */
 const LAYER_META = {store:["🏦","Store","--l-store"], invest:["📈","Invest","--l-invest"], trend:["🚦","เขียวแดง","--l-trend"], spec:["🎲","Spec","--l-spec"]};
 const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70, invest:20, trend:8, spec:2}, stop:50, invest:[],
-  trend:[{id:"t1",name:"XAUUSD",capital:0,value:0},{id:"t2",name:"XAGUSD",capital:0,value:0},{id:"t3",name:"BTCUSD",capital:0,value:0},{id:"t4",name:"S&P500",capital:0,value:0}],
+  trend:[{id:"t1",name:"XAUUSD",capital:0,value:0},{id:"t2",name:"BTCUSD",capital:0,value:0},{id:"t3",name:"S&P500",capital:0,value:0},{id:"t4",name:"SET50",capital:0,value:0}],
   spec:{name:"XAUUSD",capital:0,value:0,journal:[]}};
 /* แผนพอร์ต (% ของพอร์ตที่บริหารเอง = ทอง + BTC + หุ้น + เงินสำรอง; ไม่รวม กบข. และเงินในโหล) */
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.06-3";
+const APP_VERSION = "2026.12.06-4";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
 const CLS_COLOR = {thstock:"--c-stock", fstock:"--c-gpf", bond:"--muted", gold:"--c-gold", prop:"--c-jar", cash:"--c-hi", btc:"--c-btc"};   // เปลี่ยนทุกครั้งที่แก้แอป เพื่อให้เครื่องรู้ว่ามีเวอร์ชันใหม่
 /* ---------- storage ---------- */
+/* ตะกร้าเขียวแดงเปลี่ยนเป็น 4 ตัว (ทอง BTC S&P500 SET50): เงินที่ยังว่าง (ไม่มีทุน/มูลค่า) → SET50 */
+function migrate(s){
+  const t=s.layers&&s.layers.trend; if(!t||s.basket4) return s;
+  const ag=t.find(x=>x.name==="XAGUSD"&&!(+x.capital)&&!(+x.value));
+  if(ag&&!t.some(x=>x.name==="SET50")) ag.name="SET50";
+  s.basket4=1; return s;
+}
+const BASKET=()=>(MK&&MK.trend_basket)||["XAUUSD","BTCUSD","S&P500","SET50"];
 function load(){
-  try{const s=JSON.parse(localStorage.getItem(KEY)); if(s) return Object.assign(structuredClone(DEFAULT),s);}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem(KEY)); if(s) return migrate(Object.assign(structuredClone(DEFAULT),s));}catch(e){}
   return structuredClone(DEFAULT);
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -705,7 +713,7 @@ function investRuleCard(){
 }
 function trendBasketCard(cap){
   const T=MK&&MK.trend_assets; if(!T) return "";
-  const names=Object.keys(T), green=names.filter(n=>isBull(T[n].cdc_d)), slot=green.length>4?1/green.length:1/4;
+  const names=BASKET().filter(n=>T[n]), green=names.filter(n=>isBull(T[n].cdc_d)), slot=1/4;
   return `<div class="card" style="cursor:default"><div class="small" style="margin-bottom:4px"><b>ตะกร้าวันนี้ (D)</b> · เขียว ${green.length}/${names.length} ตัว · ช่องละ ${fmt(slot*100,0)}%${cap>0?` ≈ <span class="money">฿${fmt(cap*slot)}</span>`:""}${green.length<4?` · พักเงินสด ${fmt((1-green.length*slot)*100,0)}%`:""}</div>
     ${names.map(n=>{ const a=T[n], b=isBull(a.cdc_d);
       return `<div class="row" style="padding:4px 0"><span>${esc(n)} <span class="small">D${ZE[a.cdc_d]||"⚪"}${a.cdc_d_chg?"⚡":""}</span></span><span class="tag ${b?"ok":"bad"}">${b?"เขียว · ถือ":"แดง · ไม่ถือ"}</span></div>`; }).join("")}
@@ -776,7 +784,7 @@ document.addEventListener("click",e=>{
   if(k==="dpick"){ dividendPanel(); return; }
   if(k==="inv"){ const x=S.layers.invest[i]; openSheet("หุ้นเติบโต "+x.sym,invFields(x),v=>setInv(x,v),()=>S.layers.invest.splice(i,1)); }
   if(k==="trendItem"){ const x=S.layers.trend[i]; openSheet("เขียวแดง: "+x.name,[
-    {label:"ชื่อสินทรัพย์",type:"text",value:x.name,hint:"XAUUSD, XAGUSD, BTCUSD, S&P500, WTI มีสัญญาณจากบอท"},
+    {label:"ชื่อสินทรัพย์",type:"text",value:x.name,hint:"ตะกร้า: XAUUSD, BTCUSD, S&P500, SET50 · XAGUSD, WTI ก็มีสัญญาณจากบอท"},
     {label:"ทุนตั้งต้น (บาท)",value:x.capital||""},{label:"มูลค่าตอนนี้ (บาท)",value:x.value||"",hint:"ยอดในบัญชีเทรดส่วนนี้ (รวมกำไร/ขาดทุน)"}],
     v=>{x.name=v[0]||x.name;x.capital=num(v[1]);x.value=num(v[2]);x.updated=today();},()=>S.layers.trend.splice(i,1)); }
   if(k==="spec"){ const x=S.layers.spec, r=fx(), d=b=>(+b&&r)?+(b/r).toFixed(2):"";
@@ -1869,7 +1877,7 @@ function boardWaiting(){
   if(g) out.push(["ทองคำ · Invest (W)",isBull(g.cdc_w)?`เขียว ${ZE[g.cdc_w]} ถือ · ออกเมื่อ W แดง`:`แดง ${ZE[g.cdc_w]||"⚪"} · รอ W เขียว`,"invest"]);
   if(b) out.push(["Bitcoin · Invest (D)",isBull(b.cdc_d)?`เขียว ${ZE[b.cdc_d]} ถือ · ออกเมื่อ D แดง`:`แดง ${ZE[b.cdc_d]||"⚪"} · รอ D เขียว`,"invest"]);
   ["Gold","BTC"].forEach(a=>{ const s=signalOf(a); if(s) out.push([(a==="Gold"?"ทองคำ":"Bitcoin")+" · มวลชน → CDC",s.rule_met?"🎯 ครบเงื่อนไข":`มวลชน${s.crowd_fear?"กลัว ✓":"ยังไม่กลัว"} · รอ CDC กลับตัว`,"today"]); });
-  const n=Object.keys(T), gr=n.filter(k=>isBull(T[k].cdc_d));
+  const n=BASKET().filter(k=>T[k]), gr=n.filter(k=>isBull(T[k].cdc_d));
   if(n.length) out.push(["ตะกร้าเขียวแดง (D)",`เขียว ${gr.length}/${n.length}${gr.length?" · "+gr.join(", "):""}`,"trend"]);
   return out;
 }
