@@ -463,7 +463,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.06-4";
+const APP_VERSION = "2026.12.06-5";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -1009,7 +1009,7 @@ function staleBanner(){
   return `<div class="stale"><span>⏳</span><div><b>ข้อมูลตลาดเก่า ${Math.floor(hrs/24)} วัน</b>อัปเดตล่าสุด ${esc(thDate(MK.updated))} ${esc(MK.updated.slice(11,16))} น. · บอทยังไม่ส่งรอบใหม่ สีและสัญญาณในแอปอาจไม่ตรงกับตอนนี้ (ราคา BTC/ทองยังสด)</div></div>`;
 }
 /* การ์ด "วันนี้มีอะไรเปลี่ยน": ความเครียด + เหตุการณ์ล่าสุดจากกระดาน ≤3 + เงื่อนไขที่ใกล้ครบที่สุด */
-const EV_RANK={rule:0,weekly:1,invest:1,stress:2,basket:3,macro:4,growthw:5,stock:6,screen:7,growth:8};
+const EV_RANK={news:0,rule:0,weekly:1,invest:1,stress:2,basket:3,macro:4,growthw:5,stock:6,screen:7,growth:8};
 function nearestRule(){
   const g=signalOf("Gold"), b=signalOf("BTC"), nm={Gold:"ทองคำ",BTC:"Bitcoin"};
   const met=[["Gold",g],["BTC",b]].find(([,s])=>s&&s.rule_met); if(met) return `<b>${nm[met[0]]}</b> ครบกติกามวลชน → CDC 🎯 ตรวจกราฟเองก่อนตัดสินใจ`;
@@ -1069,7 +1069,7 @@ function openPanel(title,html){
 function marketDetail(){
   const T=MK.today, st=T.stress; let h=`<div class="small">ข้อมูล ${esc(thDate(MK.updated))}</div>
     <div class="card" style="cursor:default;margin-top:8px"><div style="font-size:22px;font-weight:700">${esc(st.label)} <span class="small">${st.score}/${st.of} สัญญาณ</span></div>
-    <div class="small" style="margin-top:2px">${esc(STRESS_TXT[st.level]||"")}</div>${st.on.length?`<div class="small" style="margin-top:6px;line-height:1.6">${st.on.map(x=>"• "+esc(x)).join("<br>")}</div>`:""}</div><div class="list">`;
+    <div class="small" style="margin-top:2px">${esc(STRESS_TXT[st.level]||"")}</div>${st.on.length?`<div class="small" style="margin-top:6px;line-height:1.6">${st.on.map(x=>"• "+esc(x)).join("<br>")}</div>`:""}</div>${(MK.releases||[]).map(r=>`<div class="card" style="cursor:default;margin-top:8px"><div><b>📰 ${esc(r.title)}</b></div><div class="small" style="margin-top:4px;line-height:1.6">${esc(r.text)}</div></div>`).join("")}<div class="list">`;
   T.trends.forEach(t=>{ const c=t.chg_1d;
     h+=`<div class="line full" style="cursor:default"><div class="row"><span>${esc(TN[t.name]||t.name)}${TN_HINT[t.name]?` <span class="small">(${esc(TN_HINT[t.name])})</span>`:""}</span><span style="white-space:nowrap">W${t.w_emoji||"⚪"} D${t.d_emoji||"⚪"}</span></div>
       <div class="meta"><span><b>${esc(t.label)}</b>${t.vol?` <span class="tag ${t.vol==="แกว่งแรง"?"bad":""}">${esc(t.vol)}</span>`:""}</span><span class="${c>0?"up":c<0?"down":""}">${c==null?"":(c>0?"+":"")+fmt(c,2)+"% วันนี้"}</span></div>
@@ -1846,8 +1846,8 @@ document.addEventListener("click",e=>{
 /* ---------- กระดานสัญญาณ (เหตุการณ์จากบอท market.json → board; "ถืออยู่" เทียบกับพอร์ตในเครื่องนี้เท่านั้น) ---------- */
 const BK={rule:["store","--accent","กติกามวลชน→CDC"],invest:["invest","--l-invest","Invest"],basket:["trend","--l-trend","เขียวแดง"],
   stock:["store","--l-store","หุ้นปันผล"],screen:["store","--l-store","คัดหุ้นปันผล"],growth:["invest","--l-invest","คัดหุ้นเติบโต"],
-  growthw:["invest","--l-invest","หุ้นเติบโต"],weekly:["invest","--l-invest","ปิดสัปดาห์"],stress:["warn","--down","ตลาด"],macro:["trend","--muted","มหภาค"]};
-const BIC={store:ICON_P.store,invest:ICON_P.invest,trend:ICON_P.trend,warn:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>'};
+  growthw:["invest","--l-invest","หุ้นเติบโต"],weekly:["invest","--l-invest","ปิดสัปดาห์"],stress:["warn","--down","ตลาด"],macro:["trend","--muted","มหภาค"],news:["news","--accent","ผลข่าว"]};
+const BIC={store:ICON_P.store,invest:ICON_P.invest,trend:ICON_P.trend,warn:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',news:'<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/>'};
 const BF=[["all","ทั้งหมด"],["held","ของที่ถือ"],["asset","สินทรัพย์"],["stock","หุ้น"],["macro","มหภาค"]];
 function heldSyms(){ return new Set([...(S.stocks||[]).map(x=>x.sym),...((S.layers&&S.layers.invest)||[]).map(x=>x.sym)].filter(Boolean)); }
 const evKey=e=>e.d+"|"+e.k+"|"+e.t;
@@ -1887,7 +1887,7 @@ function boardGo(k){
   if(k==="stock"||k==="rule") return goLayer("store");
   if(k==="screen") return dividendPanel();
   if(k==="growth") return growthPanel();
-  if((k==="stress"||k==="macro")&&MK&&MK.today) return openPanel("ตลาดวันนี้",marketDetail());
+  if((k==="stress"||k==="macro"||k==="news")&&MK&&MK.today) return openPanel("ตลาดวันนี้",marketDetail());
   if(k==="today") return showTab("today");
 }
 function renderBoard(){
@@ -1895,7 +1895,7 @@ function renderBoard(){
   if(!(MK&&MK.board)){ el.innerHTML=`<div class="card" style="cursor:default"><div class="small">ยังไม่มีข้อมูลสัญญาณจากบอท (มาพร้อมรายงานเช้าถัดไป)</div></div>`; return; }
   const ev=boardEvents(), f=S.boardFilter||"all", nNew=ev.filter(isNewEv).length;
   const show=ev.filter(e=>f==="all"||(f==="held"&&e.held)||(f==="asset"&&["invest","basket","rule"].includes(e.k)&&!e.held)
-    ||(f==="stock"&&["stock","screen","growth","growthw"].includes(e.k))||(f==="macro"&&["macro","stress"].includes(e.k)));
+    ||(f==="stock"&&["stock","screen","growth","growthw"].includes(e.k))||(f==="macro"&&["macro","stress","news"].includes(e.k)));
   let h=`<section class="bhero"><div class="small">${nNew?"เรื่องใหม่ตั้งแต่เปิดครั้งก่อน":"ไม่มีเรื่องใหม่ตั้งแต่เปิดครั้งก่อน"}</div><div class="n">${nNew} เรื่อง</div>
     <div class="small" style="margin-top:4px">อัปเดตจากบอท ${esc(thDate(MK.updated))} ${esc((MK.updated||"").slice(11,16))} น. · เป็นสถานะ ไม่ใช่คำสั่งซื้อขาย</div></section>`;
   h+=`<div class="bfil">`+BF.map(([k,t])=>`<button data-bf="${k}" class="${f===k?"on":""}">${t}</button>`).join("")+`</div>`;
