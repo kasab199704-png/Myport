@@ -265,6 +265,9 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
 /* รอบ 1: วันนี้มีอะไรเปลี่ยน / ข้อมูลเก่า / เทียบแผนหน้าพอร์ต */
 .stale{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;margin:0 0 12px;background:color-mix(in srgb,var(--c-gold) 20%,var(--card));font-size:13px;line-height:1.6}
 .stale b{display:block;font-size:14px}
+.hlink{display:block;width:100%;margin-top:10px;padding:10px 0 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--accent);font:inherit;font-size:13px;cursor:pointer}
+.m2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.m2 .k{font-size:12px;color:var(--muted)}.m2 .v{font-size:18px;font-weight:700}
+.pbar{height:6px;border-radius:3px;background:var(--card2);margin-top:6px;overflow:hidden}.pbar i{display:block;height:100%;border-radius:3px}
 .bkb .btns{margin-top:10px}.bkb .btn{padding:10px}.bkb>span .ei svg,.bkb>span svg{width:20px;height:20px}
 .bkd{margin-top:14px;font-size:13px}.bkd summary{cursor:pointer;color:var(--muted);padding:6px 0}.bkd textarea{width:100%;min-height:90px;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font:12px ui-monospace,monospace}
 .lcard .pc.off{background:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--text)}
@@ -480,7 +483,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.07-2";
+const APP_VERSION = "2026.12.07-3";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -633,6 +636,7 @@ function render(){
   LV={store:storeVal+ +S.gpf.balance, storeOwn:storeVal, gpf:+S.gpf.balance, invest:L.invest, investCost:L.investCost, investN:L.investN,
       trend:L.trend, trendCap:L.trendCap, spec:L.spec, specCap:L.specCap, specStats:L.specStats, ready:!!(btcThb&&gpb)};
   LV.sum=LV.store+LV.invest+LV.trend+LV.spec;
+  setHTML("specNote",specNote());
   setHTML("planCmp",planCmpHTML()); setHTML("riskBox",riskBoxHTML());
   Object.keys(LAYER_META).forEach(k=>{ const id="lv"+k[0].toUpperCase()+k.slice(1), pc=LV.sum?LV[k]/LV.sum*100:0;
     $(id).innerHTML=`฿${fmt(LV[k])}<span>${fmt(pc,0)}% · เป้า ${fmt(+S.layers.target[k]||0,0)}%</span>`;
@@ -681,6 +685,17 @@ function capNote(cap,val){
   if(pl>0) return `<div class="note ok">กำไรเกินทุน <span class="money">฿${fmt(pl)}</span>: ทบทวนตัดเข้า Store (รายไตรมาส)</div>`;
   return "";
 }
+/* Spec: ขาดทุนถึงจุดหยุด = เตือนทันที · กำไร = ปล่อยทบไปก่อน แจ้งตัดเข้า Store เฉพาะเมื่อ Spec ถึงเป้า % ของ 4 พอร์ตแล้ว (ตัดเฉพาะส่วนที่เกินเป้า ไม่เกินกำไร) */
+function specNote(){
+  const cap=LV.specCap, val=LV.spec; if(!(cap>0)) return "";
+  const pl=val-cap, stop=+S.layers.stop||50, tg=S.layers.target, ts=Object.keys(LAYER_META).reduce((t,k)=>t+(+tg[k]||0),0)||1,
+    tp=(+tg.spec||0)*100/ts, pc=LV.sum?val/LV.sum*100:0;
+  if(val<=cap*(1-stop/100)) return capNote(cap,val);
+  if(pl<=0) return "";
+  if(pc<tp) return `<div class="small" style="margin-top:6px">กำไร <span class="money">฿${fmt(pl)}</span> · Spec ${fmt(pc,1)}% ยังไม่ถึงเป้า ${fmt(tp,0)}% ปล่อยกำไรทบไปก่อน</div>`;
+  const cut=Math.min(pl,val-LV.sum*tp/100);
+  return cut>0?`<div class="note ok">Spec ${fmt(pc,1)}% ถึงเป้า ${fmt(tp,0)}% แล้ว: ทบทวนตัดกำไรส่วนเกิน <span class="money">฿${fmt(cut)}</span> เข้า Store (รายไตรมาส)</div>`:"";
+}
 function plTxt(cap,val){ if(!(cap>0)) return ""; const d=val-cap; return `<span class="${cls(d)} money">${sign(d)}${fmt(d/cap*100,1)}%</span>`; }
 function renderLayers(rate){
   const Ls=S.layers; let inv=0, invCost=0;
@@ -714,7 +729,7 @@ function renderLayers(rate){
   $("specBox").innerHTML=`<div class="card" data-edit="spec"><div class="row"><div class="name"><div class="badge" style="color:var(--l-spec);font-size:9.5px">${esc(String(sp.name).slice(0,6))}</div>
       <div>${esc(sp.name)}<div class="small" style="font-weight:400">${st.n?`${st.n} ไม้ · ชนะ ${fmt(st.win*100,0)}% · เฉลี่ย ${st.avg>=0?"+":""}${fmt(st.avg,2)}R · แพ้ติดสูงสุด ${st.streak}`:"ยังไม่มีบันทึกเทรด"}</div></div></div>
       <div class="val"><div class="money price">฿${fmt(su.val)}</div><div class="small">${sp.usd?`<span class="money">$${fmt(+sp.valUsd||0,2)}</span> · `:""}${su.cap?`ทุน <span class="money">${sp.usd?"$"+fmt(+sp.capUsd||0,2):"฿"+fmt(su.cap)}</span> `:""}${plTxt(su.cap,su.val)}</div></div></div>
-      ${capNote(su.cap,su.val)}${sp.usd&&!rate?'<div class="small" style="margin-top:4px">รออัตรา USD/THB เพื่อคิดเป็นบาท</div>':""}</div>
+      <div id="specNote"></div>${sp.usd&&!rate?'<div class="small" style="margin-top:4px">รออัตรา USD/THB เพื่อคิดเป็นบาท</div>':""}</div>
     <div class="mini"><button data-edit="jadd">+ บันทึกไม้</button><button data-edit="jview">📒 สมุดบันทึก / สถิติ</button></div>`;
   setText("lvSpec","฿"+fmt(su.val));
   return {invest:inv, investCost:invCost, investN:Ls.invest.length, trend:tv, trendCap:tc, spec:su.val, specCap:su.cap, specStats:st};
@@ -1109,7 +1124,7 @@ function renderToday(){
     ${v.ready&&pts.length>1?(dd!=null?`<span class="chip money ${dd>=0?"up":"down"}">วันนี้ ${dd>=0?"+":"−"}฿${fmt(Math.abs(dd))} (${dd>=0?"+":"−"}${fmt(Math.abs(ddp),2)}%)</span>
       <div class="small money" style="margin-top:6px">ตั้งแต่ ${esc(thDate(pts[0][0]))} <span class="${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))}</span></div>`
       :`<span class="chip money ${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))} ตั้งแต่ ${esc(thDate(pts[0][0]))}</span>`)+sparkSVG(pts)
-      :`<div class="small" style="margin-top:6px">กราฟมูลค่าจะเริ่มแสดงเมื่อมีข้อมูล 2 วันขึ้นไป (แอปจดให้ทุกวันที่เปิด)</div>`}</section>`;
+      :`<div class="small" style="margin-top:6px">กราฟมูลค่าจะเริ่มแสดงเมื่อมีข้อมูล 2 วันขึ้นไป (แอปจดให้ทุกวันที่เปิด)</div>`}<button class="hlink" data-do="perf">ผลงานจริง: กำไรเทียบต้นทุน · เงินใส่เอง vs ตลาด ›</button></section>`;
   h=staleBanner()+backupBanner()+h;
   h+=horoStrip();   // ดวงวันนี้ (แสดงเมื่อนำเข้าดวงแล้ว)
   // 2) การ์ด 4 พอร์ต (แตะ = ไปหน้าพอร์ตที่ชั้นนั้น)
@@ -1205,6 +1220,60 @@ function marketDetail(){
       ${t.vol_4w?`<div class="small">กรอบแกว่ง 4 สัปดาห์ ±${fmt(t.vol_4w*100,1)}%</div>`:""}</div>`; });
   return h+`</div><div class="small" style="line-height:1.6">W = ภาพใหญ่ (รายสัปดาห์ สัปดาห์นี้ยังไม่ปิด) · D = ระยะสั้น (รายวัน)<br>"พักตัว" = ภาพใหญ่ยังขึ้นแต่ระยะสั้นย่อลง · "ฟื้นสั้น" = ภาพใหญ่ยังลงแต่ระยะสั้นเด้ง${T.changed&&T.changed.length?`<br>⚡ เปลี่ยนสีวันนี้: ${esc(T.changed.join(", "))}`:""}</div>`;
 }
+/* ผลงานพอร์ต: กำไรจริงเทียบต้นทุน · มูลค่าเพิ่มจากเงินใส่เอง vs ตลาด (จาก S.hist + DCA) · วินัย Spec (ทำตามกฎ vs ไม่ทำ) */
+const HIST_KEYS=["cash","gold","btc"].concat(Object.keys(GROUPS));   // สินทรัพย์ที่อยู่ในกราฟมูลค่า (S.hist)
+function dcaIn(a,b){ return (S.dca||[]).filter(d=>d.date>a&&d.date<=b).reduce((t,d)=>t+HIST_KEYS.reduce((s,k)=>s+(+(d.alloc||{})[k]||0),0),0); }
+function plRow(name,cost,val,c){
+  const d=val-cost; return `<div class="line full" style="cursor:default"><div class="row"><span>${c?`<i class="sd" style="background:var(${c});margin:0 8px 2px 0"></i>`:""}${name}</span><b class="money ${cls(d)}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))}</b></div>
+    <div class="meta"><span class="money">ทุน ฿${fmt(cost)} → ฿${fmt(val)}</span><span class="${cls(d)}">${sign(d)}${fmt(cost?d/cost*100:0,1)}%</span></div></div>`;
+}
+function perfDetail(){
+  const v=catValues(), L=LV||{}; let h="";
+  // A) กำไรจริงเทียบต้นทุน
+  const stCost=S.stocks.reduce((t,s)=>t+(+s.shares||0)*(+s.cost||0),0), rows=[];
+  if(+S.gold.cost&&goldPerBaht()) rows.push(["ทองคำ",+S.gold.cost,v.gold,"--c-gold"]);
+  if(+S.btc.cost&&P.btcUsd&&fx()) rows.push(["Bitcoin",+S.btc.cost,v.btc,"--c-btc"]);
+  if(stCost) rows.push(["หุ้นปันผล",stCost,v.stocks,"--c-stock"]);
+  if(L.investCost) rows.push(["Invest",L.investCost,L.invest,"--l-invest"]);
+  if(L.trendCap) rows.push(["เขียวแดง",L.trendCap,L.trend,"--l-trend"]);
+  if(L.specCap) rows.push(["Spec",L.specCap,L.spec,"--l-spec"]);
+  const tc=rows.reduce((t,r)=>t+r[1],0), tv=rows.reduce((t,r)=>t+r[2],0), td=tv-tc;
+  h+=`<div class="shead"><b>กำไรจริงเทียบต้นทุน</b></div>`;
+  h+=rows.length?`<div class="card" style="cursor:default;text-align:center"><div class="small">รวมทุกอย่างที่กรอกต้นทุนไว้</div>
+      <div class="money ${cls(td)}" style="font-size:28px;font-weight:700;margin-top:2px">${td>=0?"+":"−"}฿${fmt(Math.abs(td))}</div>
+      <div class="small money">ทุน ฿${fmt(tc)} → ฿${fmt(tv)} · <span class="${cls(td)}">${sign(td)}${fmt(tc?td/tc*100:0,1)}%</span></div></div>
+      <div class="list">${rows.map(r=>plRow(...r)).join("")}</div>`
+    :`<div class="card" style="cursor:default"><div class="small">ยังไม่มีต้นทุน · กรอก "ต้นทุนรวม" ในการ์ดทอง/BTC/หุ้น และทุนของแต่ละชั้นในหน้าพอร์ต</div></div>`;
+  h+=`<div class="small" style="margin-top:6px">ไม่รวมเงินสด/กบข. (ไม่มีต้นทุน) · กำไรที่ยังไม่ได้ขาย</div>`;
+  // B) มูลค่าเพิ่มมาจากไหน
+  const pts=Object.entries(S.hist||{}).sort((a,b)=>a[0]<b[0]?-1:1);
+  h+=`<div class="shead" style="margin-top:18px"><b>มูลค่าเพิ่มมาจากไหน</b></div>`;
+  if(pts.length<2) h+=`<div class="card" style="cursor:default"><div class="small">ต้องมีข้อมูลอย่างน้อย 2 วัน (แอปจดมูลค่าให้ทุกวันที่เปิด)</div></div>`;
+  else {
+    const at=d=>{ let x=null; for(const p of pts){ if(p[0]<=d) x=p; else break; } return x; };
+    const [d0,v0]=pts[0], [d1,v1]=pts[pts.length-1], add=dcaIn(d0,d1), mk=v1-v0-add;
+    const bar=(a,b)=>{ const m=Math.max(Math.abs(a),Math.abs(b))||1; return `<div class="pbar"><i style="width:${Math.abs(a)/m*100}%;background:var(--accent)"></i></div><div class="pbar"><i style="width:${Math.abs(b)/m*100}%;background:var(${b>=0?"--up":"--down"})"></i></div>`; };
+    h+=`<div class="card" style="cursor:default"><div class="small">ตั้งแต่ ${esc(thDate(d0))} (${pts.length} วันที่มีข้อมูล) มูลค่า <span class="money">฿${fmt(v0)} → ฿${fmt(v1)}</span></div>
+      <div class="m2"><div><div class="k">ใส่เงินเอง (บันทึก DCA)</div><div class="v money">${add>=0?"+":"−"}฿${fmt(Math.abs(add))}</div></div><div><div class="k">ตลาดให้</div><div class="v money ${cls(mk)}">${mk>=0?"+":"−"}฿${fmt(Math.abs(mk))}</div></div></div>${bar(add,mk)}</div>`;
+    const ms=[...new Set(pts.map(p=>p[0].slice(0,7)))].slice(-6).reverse();
+    h+=`<div class="list">`+ms.map(m=>{
+      const prev=at(m+"-00"), inM=pts.filter(p=>p[0].startsWith(m)), s=prev||inM[0], e=inM[inM.length-1];
+      const a=dcaIn(s[0],e[0]), k=e[1]-s[1]-a, nm=new Date(m+"-15").toLocaleDateString("th-TH",{month:"short",year:"2-digit"});
+      return `<div class="line full" style="cursor:default"><div class="row"><span>${esc(nm)}${prev?"":` <span class="small">(เริ่ม ${esc(thDate(s[0]))})</span>`}</span><span class="money ${cls(e[1]-s[1])}">${e[1]>=s[1]?"+":"−"}฿${fmt(Math.abs(e[1]-s[1]))}</span></div>
+        <div class="meta"><span class="money">ใส่เอง ${a?"+฿"+fmt(a):"–"}</span><span class="money ${cls(k)}">ตลาด ${k>=0?"+":"−"}฿${fmt(Math.abs(k))}${s[1]?` (${sign(k)}${fmt(k/s[1]*100,1)}%)`:""}</span></div></div>`; }).join("")+`</div>`;
+    h+=`<div class="small" style="margin-top:6px;line-height:1.6">นับเฉพาะทอง/BTC/หุ้นปันผล/เงินสำรอง (ตัวเดียวกับกราฟหน้าวันนี้) · "ใส่เอง" = ยอดที่บันทึกใน DCA เท่านั้น ถ้าโอนเงินเข้า/ถอนออกโดยไม่บันทึก ตัวเลข "ตลาดให้" จะคลาดเคลื่อน</div>`;
+  }
+  // C) วินัย Spec
+  const J=(S.layers&&S.layers.spec&&S.layers.spec.journal)||[];
+  if(J.length){
+    const g=ok=>{ const x=J.filter(j=>!!j.ok===ok), sum=x.reduce((t,j)=>t+(+j.R||0),0); return {n:x.length,sum,avg:x.length?sum/x.length:0}; }, a=g(true), b=g(false);
+    const r=x=>`${x>=0?"+":"−"}${fmt(Math.abs(x),2)}R`;
+    h+=`<div class="shead" style="margin-top:18px"><b>วินัย Spec</b></div><div class="card" style="cursor:default">
+      <div class="m2"><div><div class="k">ทำตามกฎ ${a.n} ไม้</div><div class="v ${cls(a.avg)}">${a.n?r(a.avg)+" /ไม้":"–"}</div></div><div><div class="k">ไม่ทำตามกฎ ${b.n} ไม้</div><div class="v ${cls(b.avg)}">${b.n?r(b.avg)+" /ไม้":"–"}</div></div></div>
+      <div class="small" style="margin-top:8px;line-height:1.6">${b.n?`ไม้ที่ไม่ทำตามกฎรวมกัน ${r(b.sum)}${b.sum<0?` · ถ้าไม่มีไม้เหล่านี้ ผลรวมจะเป็น ${r(a.sum)} แทน ${r(a.sum+b.sum)}`:""}`:`ทำตามกฎครบทุกไม้ · รวม ${r(a.sum)}`}${J.length<30?` · ยังมีแค่ ${J.length} ไม้ (ควรมี 30 ไม้ขึ้นไปก่อนสรุป)`:""}</div></div>`;
+  }
+  return h;
+}
 function riskDetail(v){
   const now=riskOf({gold:v.gold,stocks:v.stocks,btc:v.btc,cash:v.cash}), plan=riskOf({gold:+S.plan.gold,stocks:stocksTarget(),btc:+S.plan.btc,cash:+S.plan.cash});
   const top=RC_CATS.reduce((a,c)=>now.rc[c]>now.rc[a]?c:a,"gold");
@@ -1243,6 +1312,7 @@ function todayAction(a){
   if(a==="horo"){ const o=horoDay(new Date()); if(o) openPanel("ดวงวันนี้",horoDayDetail(o)); return; }
   if(a==="horotab"){ closeSheet(); showTab("horo"); return; }
   if(a==="trade") return openPanel("คำนวณขนาดเทรด",tradeCalcHTML());
+  if(a==="perf") return openPanel("ผลงานพอร์ต",perfDetail());
   if(!(MK&&MK.risk&&v.ready&&v.total>0)) return;
   if(a==="risk") return openPanel("ใครทำให้พอร์ตแกว่ง",riskDetail(v));
   if(a==="stress") return openPanel("ถ้าเกิดเหตุการณ์แบบในอดีตอีก",stressDetail(v));
