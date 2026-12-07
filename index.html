@@ -265,6 +265,8 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
 /* รอบ 1: วันนี้มีอะไรเปลี่ยน / ข้อมูลเก่า / เทียบแผนหน้าพอร์ต */
 .stale{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;margin:0 0 12px;background:color-mix(in srgb,var(--c-gold) 20%,var(--card));font-size:13px;line-height:1.6}
 .stale b{display:block;font-size:14px}
+.bkb .btns{margin-top:10px}.bkb .btn{padding:10px}.bkb>span .ei svg,.bkb>span svg{width:20px;height:20px}
+.bkd{margin-top:14px;font-size:13px}.bkd summary{cursor:pointer;color:var(--muted);padding:6px 0}.bkd textarea{width:100%;min-height:90px;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font:12px ui-monospace,monospace}
 .lcard .pc.off{background:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--text)}
 .chg .ev{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 .chg .ev .ei{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--bc) 16%,transparent);color:var(--bc)}
@@ -375,7 +377,7 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
     BTC และทองคำอัปเดตสดจาก Binance (ทองใช้ราคา PAXG ซึ่งอิงทองตลาดโลก)<br>
     ราคาทองบาทละ = คำนวณจากทองโลก × อัตราแลกเปลี่ยน (96.5%) ± ส่วนต่างที่ตั้งเอง<br>
     ราคาหุ้นไทย/ผลคัดหุ้น/สัญญาณ มาจากบอท Market Insight ทุกเช้า (ข้อมูลตลาดสาธารณะ)<br>
-    ข้อมูลพอร์ตเก็บไว้ในเครื่องนี้เท่านั้น · สำรองข้อมูลได้ที่ ⚙︎<br>
+    ข้อมูลพอร์ตเก็บไว้ในเครื่องนี้เท่านั้น · สำรองเป็นไฟล์ได้ที่ ⚙︎ → สำรอง / กู้คืนข้อมูล<br>
     <span id="appVer"></span>
   </footer>
 </div>
@@ -478,7 +480,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.07-1";
+const APP_VERSION = "2026.12.07-2";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -917,18 +919,104 @@ $("btnSettings").onclick=()=>{
     {label:"กลับเป็นโหมดสว่าง (ตามเวลา)",type:"text",value:S.themeLight||"06:00",hint:"เช่น 06:00"},
     {label:"เป้าหมายเงินสำรองรวม (บาท)",value:S.reserveGoal},
     {label:"อัตรา USD/THB ตั้งเอง",value:S.fxManual||"",hint:`ปล่อยว่างเพื่อใช้อัตราอัตโนมัติ${P.fx?` (ตอนนี้ ${fmt(P.fx,2)} ณ ${P.fxDate})`:""}`},
-    {label:"สำรองข้อมูล — คัดลอกข้อความนี้เก็บไว้",type:"textarea",value:JSON.stringify(S),readonly:true},
-    {label:"กู้คืนข้อมูล — วางข้อความสำรองที่นี่ (ถ้ามี)",type:"textarea",value:""}
   ],v=>{
-    if(v[6]){try{const d=JSON.parse(v[6]);S=Object.assign(structuredClone(DEFAULT),d);toast("กู้คืนข้อมูลแล้ว");applyTheme();return;}catch(e){toast("ข้อความสำรองไม่ถูกต้อง");return false;}}
     if(v[0]==="time"&&!(validTime(v[1])&&validTime(v[2]))){toast("ใส่เวลาแบบ 18:00");return false;}
     S.themeMode=v[0]; S.themeDark=v[1].replace(".",":"); S.themeLight=v[2].replace(".",":"); applyTheme();
     S.reserveGoal=v[3]; S.fxManual=v[4]||0;
   });
-  const ta=$("f5"); const copy=document.createElement("button"); copy.className="btn"; copy.style.marginTop="6px"; copy.textContent="คัดลอกข้อมูลสำรอง";
-  copy.onclick=async()=>{try{await navigator.clipboard.writeText(ta.value);toast("คัดลอกแล้ว");}catch(e){ta.select();toast("เลือกข้อความแล้ว กดคัดลอกเอง");}};
-  ta.parentNode.appendChild(copy);
+  const f=document.createElement("div"); f.className="field";
+  f.innerHTML=`<label>สำรอง / กู้คืนข้อมูล</label><button class="btn" style="width:100%" data-do="bkopen">🛟 สำรอง / กู้คืนข้อมูล</button><div class="hint">${esc(bkStatus())}</div>`;
+  sheet.insertBefore(f,sheet.querySelector(".btns"));
 };
+
+/* ---------- สำรองข้อมูล: ไฟล์สำรอง (iCloud/ไฟล์) + จุดย้อนกลับในเครื่อง 7 วัน + เตือนเมื่อไม่ได้สำรองนาน ---------- */
+const SNAPKEY="myPortfolio.snaps", BK_DAYS=7;
+let BK_PENDING=null, BK_PERSIST=false;
+function snaps(){ try{ return JSON.parse(localStorage.getItem(SNAPKEY))||[]; }catch(e){ return []; } }
+function putSnaps(a){ while(a.length){ try{ localStorage.setItem(SNAPKEY,JSON.stringify(a)); return; }catch(e){ a.shift(); } } try{ localStorage.removeItem(SNAPKEY); }catch(e){} }
+/* เก็บข้อมูล "ตอนเปิดแอปครั้งแรกของวัน" ไว้ย้อนกลับได้ (วันละ 1 จุด เก็บ 7 วัน) + จุด "ก่อนกู้คืน" */
+function snapDaily(){
+  const raw=localStorage.getItem(KEY); if(!raw||!hasData()) return;
+  const a=snaps(), d=isoToday(); if(a.some(x=>x.d===d&&x.k==="day")) return;
+  a.push({d,k:"day",at:new Date().toISOString(),s:raw});
+  const days=a.filter(x=>x.k==="day"); if(days.length>BK_DAYS) a.splice(a.indexOf(days[0]),1);
+  putSnaps(a);
+}
+function snapBefore(){ const a=snaps().filter(x=>x.k!=="pre"); a.push({d:isoToday(),k:"pre",at:new Date().toISOString(),s:JSON.stringify(S)}); putSnaps(a); }
+function hasData(){ return !!((S.stocks||[]).length||+S.btc.qty||+S.gold.qty||+S.gpf.balance||+S.hi.balance||+S.normal.balance||Object.keys(S.hist||{}).length); }
+const daysSince=iso=>iso?Math.floor((Date.now()-Date.parse(iso))/864e5):null;
+function bkStatus(){ const n=daysSince(S.backupAt); return n==null?"ยังไม่เคยสำรองเป็นไฟล์":`สำรองล่าสุด ${thDate(S.backupAt)} (${n===0?"วันนี้":n+" วันก่อน"})`; }
+function backupBanner(){
+  if(!hasData()) return ""; const n=daysSince(S.backupAt);
+  if(n!=null&&n<BK_DAYS) return ""; if(S.backupSnooze&&S.backupSnooze>isoToday()) return "";
+  return `<div class="stale bkb"><span>🛟</span><div style="flex:1"><b>${n==null?"ยังไม่เคยสำรองข้อมูล":`ไม่ได้สำรองข้อมูลมา ${n} วัน`}</b>ข้อมูลพอร์ตอยู่ในมือถือเครื่องนี้เครื่องเดียว ถ้าเครื่องหายหรือลบแอป ข้อมูลจะหายไปด้วย · กดสำรองแล้วเลือก "บันทึกไปยังไฟล์" → iCloud Drive
+    <div class="btns"><button class="btn" data-do="bklater">ไว้ทีหลัง</button><button class="btn primary" data-do="bkfile">สำรองตอนนี้</button></div></div></div>`;
+}
+function backupPayload(){ return JSON.stringify({app:"myport",ver:APP_VERSION,at:new Date().toISOString(),data:S}); }
+function markBackedUp(){ S.backupAt=new Date().toISOString(); S.backupSnooze=""; save(); }
+async function doBackup(){
+  const name=`myport-backup-${isoToday()}.json`, prev=S.backupAt||""; markBackedUp();
+  const blob=new Blob([backupPayload()],{type:"application/json"}), file=new File([blob],name,{type:"application/json"});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})) await navigator.share({files:[file],title:"สำรองข้อมูลพอร์ต"});
+    else { const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+    toast("สำรองแล้ว · เก็บไฟล์ไว้ใน iCloud Drive");
+  }catch(e){ S.backupAt=prev; save(); toast(e&&e.name==="AbortError"?"ยกเลิกการสำรอง":"สำรองไม่สำเร็จ ลองวิธีคัดลอกข้อความ"); }
+  refresh(); if($("bkStat")) $("bkStat").textContent=bkStatus();
+}
+function parseBackup(t){
+  const o=JSON.parse(t), d=o&&o.app==="myport"&&o.data?o.data:o;
+  if(!d||typeof d!=="object"||Array.isArray(d)||!("btc" in d||"stocks" in d||"gold" in d)) throw new Error("bad");
+  return {d,at:(o&&o.app==="myport"&&o.at)||d.backupAt||""};
+}
+function bkSummary(d){
+  const h=Object.entries(d.hist||{}).sort((a,b)=>a[0]<b[0]?-1:1).pop(), L=d.layers||{};
+  return `<div class="list" style="margin-top:8px">${[
+    ["มูลค่าพอร์ตล่าสุดที่จดไว้",h?`<span class="money">฿${fmt(h[1])}</span> <span class="small">(${esc(thDate(h[0]))})</span>`:"-"],
+    ["หุ้นปันผล",`${(d.stocks||[]).length} ตัว`],["หุ้นเติบโต (Invest)",`${(L.invest||[]).length} ตัว`],
+    ["บันทึกเทรด Spec",`${((L.spec&&L.spec.journal)||[]).length} รายการ`],["เดือนเงินเดือน",`${Object.keys((d.salary&&d.salary.months)||{}).length} เดือน`],
+    ["ดวง",d.horo?"มี":"ไม่มี"]].map(([a,b])=>`<div class="line full" style="cursor:default"><div class="row"><span>${a}</span><span>${b}</span></div></div>`).join("")}</div>`;
+}
+function restorePreview(t,src){
+  let b; try{ b=parseBackup(t); }catch(e){ toast("ไฟล์/ข้อความนี้ไม่ใช่ข้อมูลสำรองของแอป"); return; }
+  BK_PENDING=b.d;
+  openPanel("กู้คืนข้อมูล",`<div class="small">${esc(src)}${b.at?` · บันทึกเมื่อ ${esc(thDate(b.at))} ${esc(String(b.at).slice(11,16))} น.`:""}</div>${bkSummary(b.d)}
+    <div class="note">ข้อมูลในเครื่องตอนนี้จะถูกแทนที่ทั้งหมด แต่แอปจะเก็บสำเนาไว้เป็นจุด "ก่อนกู้คืน" ย้อนกลับได้</div>
+    <button class="btn primary" style="width:100%;margin-top:12px" data-do="bkapply">กู้คืนข้อมูลนี้</button>`);
+}
+function applyRestore(){
+  if(!BK_PENDING) return; snapBefore(); const ba=[S.backupAt||"",BK_PENDING.backupAt||""].sort().pop();
+  S=migrate(Object.assign(structuredClone(DEFAULT),BK_PENDING)); S.backupAt=ba; BK_PENDING=null;
+  save(); applyTheme(); closeSheet(); refresh(); showTab(S.tab==="horo"?"horo":"today"); toast("กู้คืนข้อมูลแล้ว");
+}
+function pickRestoreFile(){
+  const i=document.createElement("input"); i.type="file"; i.accept=".json,application/json,text/plain";
+  i.onchange=()=>{ const f=i.files&&i.files[0]; if(f) f.text().then(t=>restorePreview(t,"ไฟล์ "+f.name)); }; i.click();
+}
+function backupPanel(){
+  const sn=snaps().slice().reverse();
+  const snTotal=s=>{ try{ const h=Object.entries(JSON.parse(s).hist||{}).sort((a,b)=>a[0]<b[0]?-1:1).pop(); return h?`<span class="money">฿${fmt(h[1])}</span>`:""; }catch(e){ return ""; } };
+  openPanel("สำรอง / กู้คืนข้อมูล",`<div class="card bkc" style="cursor:default"><div class="row"><b>ไฟล์สำรอง</b><span class="small" id="bkStat">${esc(bkStatus())}</span></div>
+      <div class="small" style="margin-top:4px;line-height:1.6">กด "บันทึกไฟล์สำรอง" แล้วเลือก <b>บันทึกไปยังไฟล์ → iCloud Drive</b> ไฟล์จะอยู่รอดแม้เปลี่ยนมือถือ เปลี่ยนเครื่องแล้วกด "กู้คืนจากไฟล์" ได้เลย</div>
+      <div class="btns" style="margin-top:10px"><button class="btn" data-do="bkpick">กู้คืนจากไฟล์</button><button class="btn primary" data-do="bkfile">บันทึกไฟล์สำรอง</button></div></div>
+    <div class="small" style="margin:16px 0 6px"><b>จุดย้อนกลับในเครื่อง</b> · แอปเก็บข้อมูลตอนเปิดครั้งแรกของแต่ละวันไว้ ${BK_DAYS} วัน เผื่อแก้ผิด</div>
+    <div class="list">${sn.length?sn.map((x,i)=>`<div class="line full" data-do="bksnap${snaps().length-1-i}"><div class="row"><span>${x.k==="pre"?"ก่อนกู้คืน · ":""}${esc(thDate(x.at))} ${esc(String(new Date(x.at).toTimeString()).slice(0,5))} น.</span><span>${snTotal(x.s)} <span class="small">ย้อนกลับ ›</span></span></div></div>`).join("")
+      :`<div class="line full" style="cursor:default"><div class="small">ยังไม่มี · จะเริ่มเก็บตั้งแต่พรุ่งนี้</div></div>`}</div>
+    <details class="bkd"><summary>วิธีเดิม: คัดลอก/วางเป็นข้อความ</summary>
+      <textarea id="bkOut" readonly>${esc(JSON.stringify(S))}</textarea><button class="btn" style="width:100%;margin-top:6px" data-do="bkcopy">คัดลอกข้อความสำรอง</button>
+      <textarea id="bkIn" placeholder="วางข้อความสำรองที่นี่" style="margin-top:12px"></textarea><button class="btn" style="width:100%;margin-top:6px" data-do="bkpaste">กู้คืนจากข้อความ</button></details>
+    <div class="small" style="margin-top:12px;text-align:center">${BK_PERSIST?"มือถืออนุญาตให้เก็บข้อมูลแอปแบบถาวรแล้ว · ":""}ไฟล์สำรองมีข้อมูลการเงินของคุณ เก็บไว้ที่ส่วนตัวเท่านั้น</div>`);
+}
+function backupAction(a){
+  if(a==="bkfile") return doBackup();
+  if(a==="bklater"){ const d=new Date(Date.now()+3*864e5); S.backupSnooze=d.toISOString().slice(0,10); save(); refresh(); return; }
+  if(a==="bkopen") return backupPanel();
+  if(a==="bkpick") return pickRestoreFile();
+  if(a==="bkapply") return applyRestore();
+  if(a==="bkcopy"){ const ta=$("bkOut"); (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>{ markBackedUp(); toast("คัดลอกแล้ว เก็บไว้ในโน้ตส่วนตัว"); },()=>{ ta.select(); toast("เลือกข้อความแล้ว กดคัดลอกเอง"); }); return; }
+  if(a==="bkpaste"){ const t=$("bkIn").value.trim(); if(t) restorePreview(t,"ข้อความที่วาง"); return; }
+  if(a.startsWith("bksnap")){ const x=snaps()[+a.slice(6)]; if(x) restorePreview(x.s,x.k==="pre"?"จุดก่อนกู้คืน":"จุดย้อนกลับในเครื่อง"); return; }
+}
 
 
 /* ---------- market data from Market Insight bot (public market data only) ---------- */
@@ -1022,7 +1110,7 @@ function renderToday(){
       <div class="small money" style="margin-top:6px">ตั้งแต่ ${esc(thDate(pts[0][0]))} <span class="${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))}</span></div>`
       :`<span class="chip money ${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))} ตั้งแต่ ${esc(thDate(pts[0][0]))}</span>`)+sparkSVG(pts)
       :`<div class="small" style="margin-top:6px">กราฟมูลค่าจะเริ่มแสดงเมื่อมีข้อมูล 2 วันขึ้นไป (แอปจดให้ทุกวันที่เปิด)</div>`}</section>`;
-  h=staleBanner()+h;
+  h=staleBanner()+backupBanner()+h;
   h+=horoStrip();   // ดวงวันนี้ (แสดงเมื่อนำเข้าดวงแล้ว)
   // 2) การ์ด 4 พอร์ต (แตะ = ไปหน้าพอร์ตที่ชั้นนั้น)
   if(LV){ const tg=S.layers.target, pc=k=>LV.sum?LV[k]/LV.sum*100:0, st=LV.specStats||{n:0}, ts=Object.keys(LAYER_META).reduce((t,k)=>t+(+tg[k]||0),0)||1, tp=k=>(+tg[k]||0)*100/ts;
@@ -1145,6 +1233,7 @@ function tradeCalcHTML(){
     <div id="tzOut" style="margin-top:10px"></div>`;
 }
 function todayAction(a){
+  if(a.startsWith("bk")) return backupAction(a);
   const v=catValues();
   if(a==="port"){ closeSheet(); showTab("port"); return; }
   if(a==="dca"){ closeSheet(); showTab("plan"); setTimeout(()=>{ const i=$("dcaAmt"); if(i){ i.scrollIntoView({block:"center"}); i.focus(); } },50); return; }
@@ -1981,6 +2070,8 @@ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 
 /* ---------- start ---------- */
 if(!S.seenToday){ S.seenToday=1; S.tab="today"; }  /* เปิดครั้งแรกหลังอัปเดต: พาไปหน้า "วันนี้" */
+snapDaily(); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) snapDaily(); });
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persisted().then(p=>p||navigator.storage.persist()).then(p=>{ BK_PERSIST=!!p; }).catch(()=>{}); }catch(e){}
 ensure(); render(); showTab(["salary","plan","today","port","horo","board"].includes(S.tab)?S.tab:"today"); loadFx(); connect(); loadMarket();
 setInterval(loadMarket,30*60*1000);
 /* เช็กเวอร์ชันใหม่: มือถือ/GitHub Pages เก็บหน้าเก่าไว้ได้ ถ้าเจอเวอร์ชันใหม่ให้โหลดหน้าใหม่ด้วย URL ใหม่ (ไม่ใช้ของที่เก็บไว้) */

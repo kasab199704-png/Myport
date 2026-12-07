@@ -26,6 +26,7 @@ description: ออกแบบ/ปรับหน้าตาแอป Myport (
 - สีสินทรัพย์: `--c-gold --c-btc --c-stock --c-gpf --c-hi --c-normal --c-jar` (ใช้สีเดียวกันทุกหน้า)
 - ฟอนต์ Anuphan (ไทยไม่มีหัว); ความกว้างสูงสุด 520px; ขอบมน 12–20px
 - หน้า "วันนี้" = สรุป (hero+กราฟ `S.hist`, ปุ่มลัด `.acts`, ตลาด, วงแหวนเทียบแผน `ringSVG`, กติกา, รายการเครื่องมือ) รายละเอียดเปิดเป็นแผ่น `openPanel(title, html)` ผ่าน `data-do` → `todayAction()`; เพิ่มรายละเอียดใหม่ = เพิ่มฟังก์ชัน `xxxDetail(v)` + กรณีใน `todayAction`
+- สำรองข้อมูล: ⚙︎ → "สำรอง / กู้คืนข้อมูล" (`backupPanel`) — ไฟล์ `myport-backup-YYYY-MM-DD.json` ผ่านแผ่นแชร์ (iCloud/ไฟล์), กู้คืนจากไฟล์, จุดย้อนกลับในเครื่อง 7 วัน (`myPortfolio.snaps`), แถบเตือนในหน้าวันนี้เมื่อไม่ได้สำรอง ≥7 วัน (`S.backupAt`, `S.backupSnooze`) · เพิ่มข้อมูลใหม่ใน `S` จะถูกสำรองไปด้วยอัตโนมัติ
 - `S.hist` = มูลค่าพอร์ตรายวัน (จดใน `recordHist` เก็บ 400 วัน ในเครื่องเท่านั้น)
 - คอมโพเนนต์: `.hero` (ตัวเลขใหญ่บนสุด), `.card`, `.list > .line(.full)`, `.row`, `.meta`, `.small`, `.tag(.ok/.bad)`, `.note(.ok/.bad)`, `.alloc` (แถบสัดส่วน), `.legend`, `.bar2` (แถบเทียบเป้า), `.inrow` (ช่องกรอก+ปุ่ม), sheet แก้ไข (`openSheet`)
 
