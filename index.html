@@ -478,7 +478,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.06-7";
+const APP_VERSION = "2026.12.07-1";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -977,8 +977,8 @@ function stocksTarget(){ return Object.keys(GROUPS).reduce((t,k)=>t+(+S.plan[k]|
 function signalOf(asset){ return MK&&MK.assets? MK.assets[asset]||null : null; }
 
 /* ---------- หน้า "วันนี้": สรุปตลาด (จากบอท) + ความเสี่ยงพอร์ต (คำนวณในเครื่องนี้) ---------- */
-const TN={Gold:"ทองคำ",BTC:"Bitcoin","S&P500":"หุ้นสหรัฐ (S&P500)",DXY:"ดอลลาร์ (DXY)",US10Y:"ดอกเบี้ย 10 ปีสหรัฐ",Brent:"น้ำมัน Brent",USDTHB:"ดอลลาร์/บาท"};
-const TN_HINT={USDTHB:"ขึ้น = บาทอ่อน",US10Y:"ขึ้น = ดอกเบี้ยสูงขึ้น",DXY:"ขึ้น = ดอลลาร์แข็ง"};
+const TN={Gold:"ทองคำ",BTC:"Bitcoin","S&P500":"หุ้นสหรัฐ (S&P500)",DXY:"ดอลลาร์ (DXY)",US10Y:"ดอกเบี้ย 10 ปีสหรัฐ",Brent:"น้ำมัน Brent",USDTHB:"ดอลลาร์/บาท",USDJPY:"ดอลลาร์/เยน"};
+const TN_HINT={USDTHB:"ขึ้น = บาทอ่อน",USDJPY:"ลง = เยนแข็ง",US10Y:"ขึ้น = ดอกเบี้ยสูงขึ้น",DXY:"ขึ้น = ดอลลาร์แข็ง"};
 const STRESS_TXT={green:"ไม่มีสัญญาณตลาดเครียดเด่น",yellow:"มีสัญญาณเครียดบางส่วน ตลาดอาจแกว่งมากกว่าปกติ",red:"หลายสัญญาณเครียดพร้อมกัน ระวังการแกว่งแรง"};
 const RC_CATS=["gold","stocks","btc","cash"], RC_NAME={gold:"ทองคำ",stocks:"หุ้นปันผล",btc:"Bitcoin",cash:"เงินสำรอง"},
       RC_COLOR={gold:"--c-gold",stocks:"--c-stock",btc:"--c-btc",cash:"--c-hi"};
