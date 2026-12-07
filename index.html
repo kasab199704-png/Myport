@@ -279,6 +279,10 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
 .chg .ev .go{margin-left:auto;color:var(--muted);align-self:center}
 .chg .near{border-top:1px solid var(--line);margin-top:2px;padding-top:10px;font-size:13px;color:var(--muted);line-height:1.6}
 .chg .near b{color:var(--text);font-weight:600}
+.todo{margin-bottom:12px}.todo .th{display:flex;gap:10px;align-items:center;padding:2px 0 10px}.todo .th b{font-size:17px}
+.todo .tn{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:14px}
+.todo .tup{display:flex;gap:8px;align-items:flex-start}.todo .tup .ic{flex:none;width:16px;height:16px;margin-top:3px}
+.todo .th.ok{padding:2px 0 4px;align-items:flex-start}.todo .th.ok>.ic{flex:none;width:26px;height:26px;color:var(--up);margin-top:1px}
 #planCmp .card{margin-top:12px}
 </style>
 </head>
@@ -483,7 +487,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.07-3";
+const APP_VERSION = "2026.12.07-4";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -961,12 +965,6 @@ function snapBefore(){ const a=snaps().filter(x=>x.k!=="pre"); a.push({d:isoToda
 function hasData(){ return !!((S.stocks||[]).length||+S.btc.qty||+S.gold.qty||+S.gpf.balance||+S.hi.balance||+S.normal.balance||Object.keys(S.hist||{}).length); }
 const daysSince=iso=>iso?Math.floor((Date.now()-Date.parse(iso))/864e5):null;
 function bkStatus(){ const n=daysSince(S.backupAt); return n==null?"ยังไม่เคยสำรองเป็นไฟล์":`สำรองล่าสุด ${thDate(S.backupAt)} (${n===0?"วันนี้":n+" วันก่อน"})`; }
-function backupBanner(){
-  if(!hasData()) return ""; const n=daysSince(S.backupAt);
-  if(n!=null&&n<BK_DAYS) return ""; if(S.backupSnooze&&S.backupSnooze>isoToday()) return "";
-  return `<div class="stale bkb"><span>🛟</span><div style="flex:1"><b>${n==null?"ยังไม่เคยสำรองข้อมูล":`ไม่ได้สำรองข้อมูลมา ${n} วัน`}</b>ข้อมูลพอร์ตอยู่ในมือถือเครื่องนี้เครื่องเดียว ถ้าเครื่องหายหรือลบแอป ข้อมูลจะหายไปด้วย · กดสำรองแล้วเลือก "บันทึกไปยังไฟล์" → iCloud Drive
-    <div class="btns"><button class="btn" data-do="bklater">ไว้ทีหลัง</button><button class="btn primary" data-do="bkfile">สำรองตอนนี้</button></div></div></div>`;
-}
 function backupPayload(){ return JSON.stringify({app:"myport",ver:APP_VERSION,at:new Date().toISOString(),data:S}); }
 function markBackedUp(){ S.backupAt=new Date().toISOString(); S.backupSnooze=""; save(); }
 async function doBackup(){
@@ -1125,7 +1123,7 @@ function renderToday(){
       <div class="small money" style="margin-top:6px">ตั้งแต่ ${esc(thDate(pts[0][0]))} <span class="${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))}</span></div>`
       :`<span class="chip money ${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))} ตั้งแต่ ${esc(thDate(pts[0][0]))}</span>`)+sparkSVG(pts)
       :`<div class="small" style="margin-top:6px">กราฟมูลค่าจะเริ่มแสดงเมื่อมีข้อมูล 2 วันขึ้นไป (แอปจดให้ทุกวันที่เปิด)</div>`}<button class="hlink" data-do="perf">ผลงานจริง: กำไรเทียบต้นทุน · เงินใส่เอง vs ตลาด ›</button></section>`;
-  h=staleBanner()+backupBanner()+h;
+  h=staleBanner()+todoCard()+h;
   h+=horoStrip();   // ดวงวันนี้ (แสดงเมื่อนำเข้าดวงแล้ว)
   // 2) การ์ด 4 พอร์ต (แตะ = ไปหน้าพอร์ตที่ชั้นนั้น)
   if(LV){ const tg=S.layers.target, pc=k=>LV.sum?LV[k]/LV.sum*100:0, st=LV.specStats||{n:0}, ts=Object.keys(LAYER_META).reduce((t,k)=>t+(+tg[k]||0),0)||1, tp=k=>(+tg[k]||0)*100/ts;
@@ -1159,6 +1157,49 @@ function nearestRule(){
   const met=[["Gold",g],["BTC",b]].find(([,s])=>s&&s.rule_met); if(met) return `<b>${nm[met[0]]}</b> ครบกติกามวลชน → CDC 🎯 ตรวจกราฟเองก่อนตัดสินใจ`;
   const half=[["BTC",b],["Gold",g]].find(([,s])=>s&&s.crowd_fear); if(half) return `ใกล้ที่สุด: <b>${nm[half[0]]}</b> มวลชนกลัว ✓ · รอ CDC กลับตัว`;
   return (g||b)?"ทอง/BTC ยังไม่ครบข้อ \"มวลชนกลัว\" · กติกายังไม่ใกล้ครบ":"";
+}
+/* การ์ด "วันนี้ต้องทำอะไร" (บนสุดของหน้าวันนี้): รวมเฉพาะเรื่องที่ต้องลงมือ — ไม่มีเรื่อง = บอกว่าไม่ต้องทำอะไร */
+const TD_IC={check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',coin:'<circle cx="9" cy="9" r="6"/><path d="M15.5 8.5A6 6 0 1 1 9 15.5"/>',
+  save:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5.6 5.6 3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
+function todoItems(){
+  const out=[], add=(ic,c,t,s,act,extra="")=>out.push({ic,c,t,s,act,extra});
+  // 1) ขาดทุนถึงจุดหยุด (เขียวแดง/Spec)
+  if(LV){ const stop=+S.layers.stop||50;
+    if(LV.specCap>0&&LV.spec<=LV.specCap*(1-stop/100)) add(ICON_P.spec,"--down","Spec ขาดทุนถึงจุดหยุด",`ขาดทุน ${fmt((1-LV.spec/LV.specCap)*100,0)}% ของทุน · หยุดเทรดและทบทวนกติกา`,"layer",'data-l="spec"');
+    if(LV.trendCap>0&&LV.trend<=LV.trendCap*(1-stop/100)) add(ICON_P.trend,"--down","เขียวแดงขาดทุนถึงจุดหยุด",`ขาดทุน ${fmt((1-LV.trend/LV.trendCap)*100,0)}% ของทุน · หยุดและทบทวนกติกา`,"layer",'data-l="trend"');
+  }
+  // 2) สัญญาณวันนี้ที่เกี่ยวกับของที่ถือ / ครบกติกา
+  if(MK&&MK.board){ const day=(MK.updated||"").slice(0,10), wk=weeklyHeld();
+    boardEvents().filter(e=>e.d===day&&(e.held||e.k==="rule"||(e.k==="basket"&&LV&&LV.trendCap>0)||(e.k==="weekly"&&/ออก/.test(wk)))).slice(0,4).forEach(e=>{
+      const [ik,c,lab]=BK[e.k]||["trend","--muted",""];
+      add(BIC[ik],c,e.t+(e.from&&e.to?` ${ZE[e.from]||""}→${ZE[e.to]||""}`:""),lab+(e.held?" · ถืออยู่":"")+" · ตรวจกราฟเองก่อนตัดสินใจ","bgo",`data-k="${e.k}"`); });
+  }
+  // 3) Spec กำไรจนถึงเป้าแล้ว → ตัดส่วนเกินเข้า Store
+  if(LV&&LV.specCap>0&&LV.sum){ const tg=S.layers.target, ts=Object.keys(LAYER_META).reduce((t,k)=>t+(+tg[k]||0),0)||1, tp=(+tg.spec||0)*100/ts,
+      pl=LV.spec-LV.specCap, cut=Math.min(pl,LV.spec-LV.sum*tp/100);
+    if(pl>0&&cut>0) add(ICON_P.spec,"--l-spec","Spec ถึงเป้า "+fmt(tp,0)+"% แล้ว",`ทบทวนตัดกำไรส่วนเกิน <span class="money">฿${fmt(cut)}</span> เข้า Store`,"layer",'data-l="spec"');
+  }
+  // 4) ถึงรอบ DCA (ยังไม่บันทึกเดือนนี้ และเลยวันที่ทำเมื่อรอบก่อน)
+  const D=(S.dca||[]).filter(d=>d.date).sort((a,b)=>a.date<b.date?1:-1), m=isoToday().slice(0,7);
+  if(D.length&&!D.some(d=>d.date.startsWith(m))&&new Date().getDate()>=+D[0].date.slice(8,10))
+    add(TD_IC.coin,"--accent","ถึงรอบ DCA เดือนนี้",`รอบก่อนทำวันที่ ${+D[0].date.slice(8,10)} · ยอด <span class="money">฿${fmt(D[0].amount)}</span>`,"dca");
+  // 5) สำรองข้อมูล
+  if(hasData()){ const n=daysSince(S.backupAt);
+    if((n==null||n>=BK_DAYS)&&!(S.backupSnooze&&S.backupSnooze>isoToday()))
+      add(TD_IC.save,"--c-gold",n==null?"สำรองข้อมูลครั้งแรก":`สำรองข้อมูล (ไม่ได้สำรองมา ${n} วัน)`,'แตะแล้วเลือก "บันทึกไปยังไฟล์" → iCloud Drive',"bkfile");
+  }
+  return out;
+}
+function todoCard(){
+  const it=todoItems(), up=((MK&&MK.board&&MK.board.upcoming)||[]).filter(u=>{ const d=(Date.parse(u.d)-Date.parse(isoToday()))/864e5; return d>=0&&d<=2; });
+  const row=x=>`<div class="ev" data-do="${x.act}" ${x.extra} style="--bc:var(${x.c})"><div class="ei"><svg class="ic" viewBox="0 0 24 24">${x.ic}</svg></div>
+    <div style="min-width:0"><div class="et">${x.t}</div><div class="es">${x.s}</div></div><span class="go">›</span></div>`;
+  let h=`<div class="card chg todo" style="cursor:default">`;
+  h+=it.length?`<div class="th"><span class="tn">${it.length}</span><b>วันนี้มี ${it.length} เรื่องที่ต้องดู</b></div>`+it.map(row).join("")
+    :`<div class="th ok"><svg class="ic" viewBox="0 0 24 24">${TD_IC.check}</svg><div><b>วันนี้ไม่ต้องทำอะไร</b><div class="small">ไม่มีสัญญาณเปลี่ยนในของที่ถือ · ไม่มีจุดหยุด · ยังไม่ถึงรอบ DCA</div></div></div>`;
+  if(up.length) h+=`<div class="near tup"><svg class="ic" viewBox="0 0 24 24">${TD_IC.cal}</svg><span>${up.map(u=>`<b>${(Date.parse(u.d)-Date.parse(isoToday()))/864e5===0?"วันนี้":(Date.parse(u.d)-Date.parse(isoToday()))/864e5===1?"พรุ่งนี้":esc(thDate(u.d))}</b> ${esc(u.t)}`).join(" · ")} · ตลาดอาจแกว่งแรง</span></div>`;
+  return h+`</div>`;
 }
 function changeCard(T){
   let h=`<div class="shead"><b>วันนี้มีอะไรเปลี่ยน</b>${MK&&MK.board?`<a data-do="board">ดูทั้งหมด ›</a>`:""}</div>`;
