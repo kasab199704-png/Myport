@@ -96,6 +96,20 @@ srv.listen(0,async()=>{
   { const {p,errs}=await page("light",{}); for(const t of ["port","salary","today"]){ await p.click(`.tabs [data-tab=${t}]`); await p.waitForTimeout(100); }
     ok("ผู้ใช้ใหม่เปิดทุกหน้าได้",!errs.length,errs.join(" | ")); await p.context().close(); }
 
+  /* 4) ผู้ส่งแจ้งเตือน: สร้างข้อความถูกต้อง */
+  { const N=await import(path.join(ROOT,"tools","notify.mjs"));
+    const mk={updated:"2026-12-08T06:00+07:00",board:{events:[{d:"2026-12-08",k:"growthw",t:"CRM เปลี่ยนเป็นแดง",a:"CRM",from:"YELLOW",to:"RED"},{d:"2026-12-08",k:"growthw",t:"UNH เปลี่ยนเป็นแดง",a:"UNH"},{d:"2026-12-07",k:"rule",t:"เก่า"},{d:"2026-12-08",k:"news",t:"ข่าว"}],upcoming:[{d:"2026-12-09",t:"ประชุมเฟด"}]}};
+    const m1=N.buildMessage({watch:["CRM"],payday:8,prefs:{}},mk,"2026-12-08");
+    ok("แจ้งเตือน: เฉพาะหุ้นที่ถือ + วันเงินเดือน + พรุ่งนี้",m1&&m1.title==="สัญญาณเปลี่ยน 1 เรื่อง"&&m1.body.split("\n").length===3&&!m1.body.includes("UNH")&&!m1.body.includes("ข่าว"),JSON.stringify(m1));
+    ok("แจ้งเตือน: ปิดทุกเรื่อง = ไม่ส่ง",N.buildMessage({watch:["CRM"],payday:8,prefs:{sig:false,pay:false,cal:false}},mk,"2026-12-08")===null);
+    ok("แจ้งเตือน: ข้อมูลตลาดเก่าไม่แจ้งสัญญาณ",!(N.buildMessage({watch:["CRM"],prefs:{cal:false}},mk,"2026-12-09")||{body:""}).body.includes("CRM"));
+    const m2=N.buildMessage({watch:[],payday:25,tax:{y:2026,step:24320,save:2432},prefs:{}},{},"2026-12-01");
+    ok("แจ้งเตือน: ภาษีปลายปี + สรุปเดือน",m2&&m2.body.includes("ภาษีปี 2569")&&m2.body.includes("สรุปเดือน พ.ย."),JSON.stringify(m2));
+    ok("แจ้งเตือน: วันที่ตามเวลาไทย",N.bkkDate(Date.parse("2026-12-07T18:00:00Z"))==="2026-12-08");
+    const html=fs.readFileSync(path.join(ROOT,"index.html"),"utf8");
+    ok("แจ้งเตือน: กุญแจสาธารณะในแอปตรงกับผู้ส่ง",html.includes(N.VAPID_PUB));
+    ok("มี sw.js สำหรับรับแจ้งเตือน",fs.readFileSync(path.join(ROOT,"sw.js"),"utf8").includes("showNotification")); }
+
   await b.close(); srv.close();
   console.log(`${fails?"✗":"✓"} ผ่าน ${passes} · ไม่ผ่าน ${fails}`);
   process.exit(fails?1:0);
