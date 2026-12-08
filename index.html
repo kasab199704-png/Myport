@@ -289,6 +289,7 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
 .hstats{margin-top:0;cursor:pointer}.hstats .stat{background:var(--card);padding:12px;border-radius:16px;box-shadow:var(--shadow)}.hstats .stat b{font-size:18px;margin:2px 0}
 .line.dck{justify-content:flex-start;gap:12px;cursor:pointer;line-height:1.5}.dck input{width:20px;height:20px;accent-color:var(--accent);flex:none}
 .dwhy{width:100%;box-sizing:border-box;margin-top:10px;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px}
+.tip{background:color-mix(in srgb,var(--accent) 10%,var(--card))}.icon-btn[disabled]{opacity:.3}
 .cyc .linkbtn{display:block;margin:6px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
 .todo .th.ok{padding:2px 0 4px;align-items:flex-start}.todo .th.ok>.ic{flex:none;width:26px;height:26px;color:var(--up);margin-top:1px}
 #planCmp .card{margin-top:12px}
@@ -495,7 +496,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.08-2";
+const APP_VERSION = "2026.12.08-3";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -1193,6 +1194,10 @@ function todoItems(){
   const D=(S.dca||[]).filter(d=>d.date).sort((a,b)=>a.date<b.date?1:-1), m=isoToday().slice(0,7);
   if(!cy&&D.length&&!D.some(d=>d.date.startsWith(m))&&new Date().getDate()>=+D[0].date.slice(8,10))
     add(TD_IC.coin,"--accent","ถึงรอบ DCA เดือนนี้",`รอบก่อนทำวันที่ ${+D[0].date.slice(8,10)} · ยอด <span class="money">฿${fmt(D[0].amount)}</span>`,"dca");
+  // สรุปเดือนที่แล้ว: วันที่ 1–7 จนกว่าจะเปิดดู
+  const pm=shiftMonth(monthKey(new Date()),-1);
+  if(new Date().getDate()<=7&&!(S.reviewed&&S.reviewed[pm])&&hasMonth(pm))
+    add(TD_IC.cal,"--accent",`สรุปเดือน${new Date(pm+"-15").toLocaleDateString("th-TH",{month:"long"})}พร้อมแล้ว`,"เงินเดือน · พอร์ต · การตัดสินใจ · 1 เรื่องที่ควรปรับ","review");
   // 5) สำรองข้อมูล
   if(hasData()){ const n=daysSince(S.backupAt);
     if((n==null||n>=BK_DAYS)&&!(S.backupSnooze&&S.backupSnooze>isoToday()))
@@ -1261,6 +1266,54 @@ function decisionReview(){
     return `<div class="line full" style="cursor:default"><div class="row"><span>${esc(thDate(d.at))} · ${esc(d.a||d.t)}</span><span class="tag">${d.act==="do"?"ทำ":"ไม่ทำ"}</span></div>
       <div class="meta"><span>${esc(d.dir>0?"สัญญาณเข้า":d.dir<0?"สัญญาณออก":"ข้อมูลประกอบ")} · เช็ก ${d.checks}/3${d.why?` · ${esc(d.why)}`:""}</span><span class="${o?cls(o.mv):""}">${o?pc(o.mv):""}</span></div></div>`; }).join("")+`</div>`;
   return h+`<div class="small" style="margin-top:6px">ราคาจากข้อมูลบอทรายวัน · ต้องมีอย่างน้อย 10–20 ครั้งก่อนสรุปว่าแบบไหนได้ผล</div>`;
+}
+/* ---------- สรุปรายเดือน: เงินเดือน · พอร์ต · การตัดสินใจ · 1 เรื่องที่ควรปรับ (ขึ้นในการ์ดวันนี้ วันที่ 1–7 ของเดือน จนกว่าจะเปิดดู) ---------- */
+let RV_K="";
+function monthStats(k){
+  const M=(S.salary&&S.salary.months)||{}, m=M[k]&&sum(M[k].income||[])>0?M[k]:null, o={k};
+  if(m){ const net=sum(m.income)-m.deduct.reduce((t,x)=>t+dAmt(m,x),0), saves=m.budget.filter(b=>b.link&&+b.amt>0), spends=m.budget.filter(b=>!b.link);
+    const by={}; (m.expenses||[]).forEach(e=>by[e.cat]=(by[e.cat]||0)+(+e.amt||0));
+    const over=spends.map(b=>[b.name,(by[b.id]||0)-(+b.amt||0)]).sort((a,b)=>b[1]-a[1])[0];
+    o.sal={net,savePlan:sum(saves),saved:sum(saves.filter(b=>b.applied)),nSave:saves.length,nSaved:saves.filter(b=>b.applied).length,
+      spendPlan:sum(spends),spent:sum(m.expenses||[]),nExp:(m.expenses||[]).length,over:over&&over[1]>0?over:null}; }
+  const pts=Object.entries(S.hist||{}).sort((a,b)=>a[0]<b[0]?-1:1), inM=pts.filter(p=>p[0].startsWith(k));
+  if(inM.length){ const prev=pts.filter(p=>p[0]<k+"-01").pop(), s=prev||inM[0], e=inM[inM.length-1], add=dcaIn(s[0],e[0]);
+    o.port={v0:s[1],v1:e[1],add,mk:e[1]-s[1]-add,d0:s[0],d1:e[0]}; }
+  const D=decisions().filter(d=>d.at.startsWith(k)); if(D.length) o.dec={n:D.length,do:D.filter(d=>d.act==="do").length,full:D.filter(d=>d.checks===3).length};
+  const J=((S.layers&&S.layers.spec&&S.layers.spec.journal)||[]).filter(j=>String(j.date||"").startsWith(k));
+  if(J.length) o.spec={n:J.length,R:J.reduce((t,j)=>t+(+j.R||0),0),ok:J.filter(j=>j.ok).length};
+  o.dca=(S.dca||[]).filter(d=>String(d.date||"").startsWith(k)).reduce((t,d)=>t+(+d.amount||0),0);
+  return o;
+}
+function hasMonth(k){ const o=monthStats(k); return !!(o.sal||o.port||o.dec||o.spec||o.dca); }
+/* 1 เรื่องที่ควรปรับ — เรื่องพฤติกรรม/กระบวนการ ไม่ใช่คำแนะนำซื้อขาย */
+function monthTip(o){
+  const h=healthNums();
+  if(h.reserve&&h.reserve.v<3) return ["เติมเงินสำรองก่อน",`เงินสำรองพอใช้ ${fmt(h.reserve.v,1)} เดือน (ต่ำกว่า 3) · รอบหน้าให้ "ออมก่อนใช้ → เงินสำรอง" มาก่อนการลงทุน`];
+  if(o.sal&&o.sal.over&&o.sal.over[1]>Math.max(500,o.sal.spendPlan*0.1)) return [`ใช้จ่าย "${o.sal.over[0]}" เกินแผน`,`เกินไป ฿${fmt(o.sal.over[1])} · ปรับงบหมวดนี้ให้ตรงชีวิตจริง หรือหาจุดลด`];
+  if(o.sal&&o.sal.nSave&&o.sal.nSaved<o.sal.nSave) return ["ออมก่อนใช้ยังไม่ครบ",`โอนแล้ว ${o.sal.nSaved}/${o.sal.nSave} รายการ · ลองตั้งโอนอัตโนมัติวันเงินเดือนเข้า`];
+  if(o.dec&&o.dec.full<o.dec.n) return ["เช็กให้ครบ 3 ข้อก่อนกด",`เดือนนี้เช็กครบ ${o.dec.full}/${o.dec.n} ครั้ง · ข้อที่ข้ามบ่อยคือจุดที่การตัดสินใจหลุดง่าย`];
+  if(o.spec&&o.spec.ok<o.spec.n) return ["Spec: มีไม้ที่ไม่ทำตามกฎ",`${o.spec.n-o.spec.ok} จาก ${o.spec.n} ไม้ · ทบทวนสมุดบันทึกว่าหลุดเพราะอะไร`];
+  if(h.save&&h.save.v<20) return ["อัตราออมต่ำกว่า 20%",`ตอนนี้ ${fmt(h.save.v,0)}% · ลองเพิ่มรายการออมก่อนใช้ทีละน้อย`];
+  if(h.gap&&Math.abs(h.gap.v)>(+S.plan.band||5)) return [`${LAYER_META[h.gap.k][1]} ห่างแผน ${h.gap.v>0?"+":"−"}${fmt(Math.abs(h.gap.v),0)}%`,h.gap.v<0?"รอบ DCA หน้าเติมชั้นนี้ก่อน":"รอบ DCA หน้าเติมชั้นอื่นแทนชั้นนี้"];
+  return ["ทำตามแผนได้ดี","ไม่มีเรื่องเร่งด่วน · รักษาจังหวะเดิมไว้"];
+}
+function reviewPanel(k){
+  RV_K=k||RV_K||shiftMonth(monthKey(new Date()),-1); S.reviewed=S.reviewed||{}; if(!S.reviewed[RV_K]){ S.reviewed[RV_K]=1; save(); }
+  const o=monthStats(RV_K), [tt,ts]=monthTip(o), sg=v=>`${v>=0?"+":"−"}฿${fmt(Math.abs(v))}`;
+  const blk=(t,body)=>`<div class="shead" style="margin-top:16px"><b>${t}</b></div><div class="card" style="cursor:default">${body}</div>`;
+  const kv=(a,b)=>`<div class="row" style="padding:3px 0"><span class="small">${a}</span><span>${b}</span></div>`;
+  let h=`<div class="monthbar"><button class="icon-btn" data-do="rvprev">‹</button><b>${esc(monthLabel(RV_K))}</b><button class="icon-btn" data-do="rvnext" ${RV_K>=monthKey(new Date())?"disabled":""}>›</button></div>`;
+  h+=`<div class="card tip" style="cursor:default"><div class="small">1 เรื่องที่ควรปรับ</div><div style="font-size:18px;font-weight:700;margin-top:2px">${esc(tt)}</div><div class="small" style="margin-top:4px;line-height:1.6">${esc(ts)}</div></div>`;
+  h+=blk("เงินเดือน",o.sal?kv("เงินเข้าบัญชี",`<span class="money">฿${fmt(o.sal.net)}</span>`)+kv("ออมก่อนใช้",`<span class="money">฿${fmt(o.sal.saved)}</span> <span class="small">/ แผน ฿${fmt(o.sal.savePlan)} · ${o.sal.net?fmt(o.sal.saved/o.sal.net*100,0):0}%</span>`)
+    +kv("ใช้จ่ายจริง",`<span class="money">฿${fmt(o.sal.spent)}</span> <span class="small">/ แผน ฿${fmt(o.sal.spendPlan)}${o.sal.nExp?"":" · ยังไม่ได้จดรายจ่าย"}</span>`)+kv("แบ่งลงทุน (DCA)",o.dca?`<span class="money">฿${fmt(o.dca)}</span>`:"–")
+    :`<div class="small">ยังไม่มีข้อมูลเงินเดือนเดือนนี้</div>`);
+  h+=blk("พอร์ต",o.port?kv(`${thDate(o.port.d0)} → ${thDate(o.port.d1)}`,`<span class="money">฿${fmt(o.port.v0)} → ฿${fmt(o.port.v1)}</span>`)+kv("ใส่เงินเอง",`<span class="money">${sg(o.port.add)}</span>`)
+    +kv("ตลาดให้",`<span class="money ${cls(o.port.mk)}">${sg(o.port.mk)}${o.port.v0?` (${sign(o.port.mk)}${fmt(o.port.mk/o.port.v0*100,1)}%)`:""}</span>`)+`<div class="small" style="margin-top:4px">นับทอง/BTC/หุ้นปันผล/เงินสำรอง · "ใส่เอง" จากบันทึก DCA</div>`
+    :`<div class="small">ยังไม่มีมูลค่าที่จดไว้ในเดือนนี้</div>`);
+  h+=blk("การตัดสินใจ",(o.dec?kv("ตัดสินใจจากสัญญาณ",`${o.dec.n} ครั้ง <span class="small">(ทำ ${o.dec.do} · ไม่ทำ ${o.dec.n-o.dec.do})</span>`)+kv("เช็กครบ 3 ข้อ",`${o.dec.full}/${o.dec.n}`):kv("ตัดสินใจจากสัญญาณ","–"))
+    +(o.spec?kv("Spec",`${o.spec.n} ไม้ · <span class="${cls(o.spec.R)}">${o.spec.R>=0?"+":"−"}${fmt(Math.abs(o.spec.R),2)}R</span> · ตามกฎ ${o.spec.ok}/${o.spec.n}`):""));
+  return h+`<div class="small" style="margin-top:10px;text-align:center">สรุปจากข้อมูลในเครื่องนี้ · เป็นข้อมูลประกอบ ไม่ใช่คำแนะนำลงทุน</div>`;
 }
 function todoCard(){
   const it=todoItems(), up=((MK&&MK.board&&MK.board.upcoming)||[]).filter(u=>{ const d=(Date.parse(u.d)-Date.parse(isoToday()))/864e5; return d>=0&&d<=2; });
@@ -1340,7 +1393,7 @@ function plRow(name,cost,val,c){
     <div class="meta"><span class="money">ทุน ฿${fmt(cost)} → ฿${fmt(val)}</span><span class="${cls(d)}">${sign(d)}${fmt(cost?d/cost*100:0,1)}%</span></div></div>`;
 }
 function perfDetail(){
-  const v=catValues(), L=LV||{}; let h="";
+  const v=catValues(), L=LV||{}; let h=`<button class="btn" style="width:100%;margin-bottom:4px" data-do="review">สรุปรายเดือน ›</button>`;
   // A) กำไรจริงเทียบต้นทุน
   const stCost=S.stocks.reduce((t,s)=>t+(+s.shares||0)*(+s.cost||0),0), rows=[];
   if(+S.gold.cost&&goldPerBaht()) rows.push(["ทองคำ",+S.gold.cost,v.gold,"--c-gold"]);
@@ -1427,6 +1480,8 @@ function todayAction(a){
   if(a==="trade") return openPanel("คำนวณขนาดเทรด",tradeCalcHTML());
   if(a==="perf") return openPanel("ผลงานพอร์ต",perfDetail());
   if(a==="decdo"||a==="decskip") return recordDecision(a==="decdo"?"do":"skip");
+  if(a==="review"){ RV_K=""; return openPanel("สรุปรายเดือน",reviewPanel()); }
+  if(a==="rvprev"||a==="rvnext"){ RV_K=shiftMonth(RV_K,a==="rvprev"?-1:1); if(RV_K>monthKey(new Date())) RV_K=monthKey(new Date()); return openPanel("สรุปรายเดือน",reviewPanel(RV_K)); }
   if(a==="health") return openPanel("สุขภาพการเงิน",healthDetail());
   if(a==="cycle"){ closeSheet(); const c=cycleInfo(); if(c) curMonth=c.k; showTab("salary"); return; }
   if(!(MK&&MK.risk&&v.ready&&v.total>0)) return;
