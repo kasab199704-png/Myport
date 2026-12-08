@@ -515,7 +515,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.08-5";
+const APP_VERSION = "2026.12.08-6";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -1455,6 +1455,7 @@ function todoItems(){
   const pm=shiftMonth(monthKey(new Date()),-1);
   if(new Date().getDate()<=7&&!(S.reviewed&&S.reviewed[pm])&&hasMonth(pm))
     add(TD_IC.cal,"--accent",`สรุปเดือน${new Date(pm+"-15").toLocaleDateString("th-TH",{month:"long"})}พร้อมแล้ว`,"เงินเดือน · พอร์ต · การตัดสินใจ · 1 เรื่องที่ควรปรับ","review");
+  taxTodo(add);
   // 5) สำรองข้อมูล
   const sc=syCfg(), syncOk=syOn()&&!sc.err&&daysSince(sc.ok)!=null&&daysSince(sc.ok)<BK_DAYS;
   if(syOn()&&sc.err&&sc.errAt&&Date.now()-Date.parse(sc.errAt)<864e5*30&&(!sc.ok||Date.parse(sc.errAt)>Date.parse(sc.ok)))
@@ -1732,6 +1733,7 @@ function tradeCalcHTML(){
 function todayAction(a){
   if(a.startsWith("bk")) return backupAction(a);
   if(a.startsWith("sy")) return syAction(a);
+  if(a.startsWith("tax")) return taxAction(a);
   if(a.startsWith("lk")) return lkAction(a);
   if(a==="install") return installPanel();
   if(a==="instlater"){ localStorage.setItem(INSTKEY,new Date(Date.now()+14*864e5).toISOString().slice(0,10)); closeSheet(); refresh(); return; }
@@ -2177,6 +2179,7 @@ function renderSalary(){
     </div>
     ${note}
   </section>
+  ${isNow?taxLine():""}
 
   <h2>รายรับ</h2>
   <div class="list">
@@ -2300,6 +2303,98 @@ function expenseSheet(m,e){
   }, isNew?null:()=>m.expenses.splice(m.expenses.indexOf(e),1));
 }
 
+/* ---------- วางแผนภาษี (เงินได้ 40(1) · เกณฑ์ปีภาษี 2569) : ดึงรายรับ/ภาษีหัก ณ ที่จ่าย/กบข. จากหน้าเงินเดือน ---------- */
+const TAX_BR=[[150000,0],[300000,.05],[500000,.10],[750000,.15],[1000000,.20],[2000000,.25],[5000000,.30],[Infinity,.35]];
+function taxOf(net){ let t=0, lo=0; for(const [hi,r] of TAX_BR){ if(net>lo) t+=(Math.min(net,hi)-lo)*r; lo=hi; } return Math.round(t); }
+function taxBracket(net){ let lo=0; for(const [hi,r] of TAX_BR){ if(net<=hi) return {lo,hi,r}; lo=hi; } }
+const TX_FIELDS=[["extra","รายได้อื่นทั้งปี (โบนัส ฯลฯ ที่ไม่ได้จดในหน้าเงินเดือน)","ประเภทเงินเดือน/ค่าจ้าง"],["family","คู่สมรส · บุตร · พ่อแม่ (รวม)","คู่สมรสไม่มีรายได้ 60,000 · บุตร 30,000 (คนที่ 2 ขึ้นไปเกิดปี 61+ = 60,000) · พ่อแม่อายุ 60+ คนละ 30,000"],
+  ["sso","ประกันสังคม (ถ้าไม่ได้อยู่ในรายการหักหน้าเงินเดือน)","จ่ายจริง · ปี 2569 สูงสุดเดือนละ 875"],["life","ประกันชีวิต / สะสมทรัพย์","สูงสุด 100,000 (รวมกับประกันสุขภาพ)"],["health","ประกันสุขภาพตัวเอง","สูงสุด 25,000"],
+  ["parent","ประกันสุขภาพพ่อแม่","สูงสุด 15,000"],["pension","ประกันบำนาญ","15% ของเงินได้ ไม่เกิน 200,000 (นับรวมเพดาน 500,000)"],["rmf","RMF ที่ซื้อแล้วปีนี้","30% ของเงินได้ (นับรวมเพดาน 500,000 กับ กบข./บำนาญ)"],
+  ["esg","ThaiESG / ThaiESGX ที่ซื้อแล้วปีนี้","30% ของเงินได้ ไม่เกิน 300,000 · แยกจากเพดาน 500,000"],["home","ดอกเบี้ยเงินกู้บ้าน","สูงสุด 100,000"],["other","ลดหย่อนอื่น (บริจาค ฯลฯ)","ใส่ยอดที่หักได้จริง"]];
+const taxCfg=y=>((S.tax=S.tax||{})[y]=S.tax[y]||{});
+/* รวมทั้งปีจากหน้าเงินเดือน: เดือนที่จดใช้ยอดจริง เดือนที่ยังไม่จดใช้เดือนล่าสุดเป็นประมาณการ */
+function taxYearData(y){
+  const M=S.salary.months, ks=Object.keys(M).filter(k=>sum(M[k].income)>0).sort(); if(!ks.length) return null;
+  const pick=(m,re)=>m.deduct.filter(x=>re.test(x.name)).reduce((t,x)=>t+dAmt(m,x),0);
+  const one=m=>({inc:sum(m.income),wh:pick(m,/ภาษี/),gpf:m.deduct.filter(x=>x.link==="gpf"||/กบข/.test(x.name)).reduce((t,x)=>t+dAmt(m,x),0),sso:pick(m,/ประกันสังคม|สปส/),pvd:pick(m,/สำรองเลี้ยงชีพ|pvd/i)});
+  const o={inc:0,wh:0,gpf:0,sso:0,pvd:0,real:0};
+  for(let i=1;i<=12;i++){ const k=`${y}-${String(i).padStart(2,"0")}`; let src=M[k]&&sum(M[k].income)>0?M[k]:null;
+    if(src) o.real++; else { const p=ks.filter(x=>x<=k).pop()||ks[0]; src=M[p]; }
+    const v=one(src); Object.keys(v).forEach(f=>o[f]+=v[f]); }
+  return o.real||y>=new Date().getFullYear()?o:null;
+}
+function taxCalc(y){
+  const d=taxYearData(y); if(!d) return null; const c=(S.tax&&S.tax[y])||{}, n=f=>Math.max(0,+c[f]||0);
+  const I=d.inc+n("extra"), exp=Math.min(I*.5,100000);
+  const sso=d.sso+n("sso"), lh=Math.min(n("life")+Math.min(n("health"),25000),100000), par=Math.min(n("parent"),15000), home=Math.min(n("home"),100000);
+  const pension=Math.min(n("pension"),I*.15,200000), base=d.gpf+d.pvd+pension, rmfCap=Math.max(0,Math.min(I*.3,500000-base)), rmf=Math.min(n("rmf"),rmfCap);
+  const esgCap=Math.min(I*.3,300000), esg=Math.min(n("esg"),esgCap);
+  const items=[["ส่วนตัว",60000],["ครอบครัว",n("family")],["ประกันสังคม",sso],["ประกันชีวิต/สุขภาพ",lh],["ประกันสุขภาพพ่อแม่",par],["กบข.",d.gpf],["กองทุนสำรองเลี้ยงชีพ",d.pvd],["ประกันบำนาญ",pension],["RMF",rmf],["ThaiESG",esg],["ดอกเบี้ยบ้าน",home],["อื่น ๆ",n("other")]].filter(x=>x[1]>0);
+  const ded=Math.min(sum(items.map(x=>({amt:x[1]}))),Math.max(0,I-exp)), net=Math.max(0,I-exp-ded), tax=taxOf(net);
+  const rmfRoom=Math.max(0,rmfCap-rmf), esgRoom=Math.max(0,esgCap-esg);
+  const save=r=>tax-taxOf(Math.max(0,net-r));
+  const br=taxBracket(net), step=Math.min(Math.max(0,net-br.lo),rmfRoom+esgRoom);
+  return {y,d,c,I,exp,items,ded,net,tax,br,step,stepSave:save(step),rmfRoom,esgRoom,rmfSave:save(rmfRoom),esgSave:save(esgRoom),bothSave:save(rmfRoom+esgRoom),wh:d.wh,diff:d.wh-tax};
+}
+const BE=y=>+y+543;
+function taxLine(){
+  const y=new Date().getFullYear(), t=taxCalc(y); if(!t) return "";
+  return `<div class="card" data-s="tax" style="margin-top:4px"><div class="row"><b>ภาษีปี ${BE(y)} (ประมาณ)</b><span class="money">฿${fmt(t.tax)}</span></div>
+    <div class="small" style="margin-top:4px">${t.diff>=0?`หักไว้แล้วทั้งปี ~<span class="money">฿${fmt(t.wh)}</span> · คาดว่าได้คืน <span class="money">฿${fmt(t.diff)}</span>`:`หักไว้ทั้งปี ~<span class="money">฿${fmt(t.wh)}</span> · อาจต้องจ่ายเพิ่ม <span class="money">฿${fmt(-t.diff)}</span>`}</div>
+    ${t.bothSave>0?`<div class="small" style="margin-top:2px;color:var(--accent)">ลดหย่อนเพิ่ม <span class="money">฿${fmt(t.step)}</span> แรก ภาษีลด ~<span class="money">฿${fmt(t.stepSave)}</span> ›</div>`:`<div class="small" style="margin-top:2px">ดูรายละเอียด ›</div>`}</div>`;
+}
+let TX_Y=0;
+function taxPanel(y){
+  TX_Y=y=y||TX_Y||new Date().getFullYear(); const t=taxCalc(y), now=new Date().getFullYear();
+  const nav=`<div class="row" style="margin-bottom:8px">${y>now-1?`<button class="btn" style="flex:0 0 auto;padding:8px 12px" data-do="taxprev">‹ ${BE(y-1)}</button>`:"<span></span>"}<b>ปีภาษี ${BE(y)}</b>${y<now?`<button class="btn" style="flex:0 0 auto;padding:8px 12px" data-do="taxnext">${BE(y+1)} ›</button>`:"<span></span>"}</div>`;
+  if(!t) return openPanel("วางแผนภาษี",nav+`<div class="small">กรอกเงินเดือนในหน้าเงินเดือนก่อน แอปจะคำนวณภาษีทั้งปีให้</div>`);
+  const r=x=>`<span class="money">฿${fmt(x)}</span>`, past=y<now, mo=new Date().getMonth();
+  const row=(a,b,s)=>`<div class="line full" style="cursor:default"><div class="row"><span>${a}</span><span>${b}</span></div>${s?`<div class="small" style="margin-top:2px;line-height:1.5">${s}</div>`:""}</div>`;
+  let h=nav+`<div class="card" style="cursor:default"><div class="small">ภาษีทั้งปี (ประมาณ)</div><div style="font-size:26px;font-weight:700" class="money">฿${fmt(t.tax)}</div>
+    <div class="small" style="margin-top:2px">อัตราขั้นสูงสุดที่โดน ${fmt(t.br.r*100)}% · เฉลี่ย ${t.I?fmt(t.tax/t.I*100,1):0}% ของเงินได้</div>
+    <div class="m2"><div><div class="k">หัก ณ ที่จ่ายทั้งปี</div><div class="v money">฿${fmt(t.wh)}</div></div><div><div class="k">${t.diff>=0?"คาดว่าได้คืน":"ต้องจ่ายเพิ่ม"}</div><div class="v money ${t.diff>=0?"up":"down"}">฿${fmt(Math.abs(t.diff))}</div></div></div>
+    ${t.d.real<12?`<div class="small" style="margin-top:8px">จากเงินเดือนที่จด ${t.d.real} เดือน + ประมาณอีก ${12-t.d.real} เดือนจากเดือนล่าสุด</div>`:""}</div>`;
+  if(!past&&(t.rmfRoom>0||t.esgRoom>0)&&t.tax>0){
+    h+=`<div class="small" style="margin:14px 0 6px"><b>สิทธิที่ยังเหลือปีนี้</b> · ซื้อได้ถึงวันทำการสุดท้ายของ ธ.ค. (บลจ. มักปิดรับก่อนสิ้นเดือน)</div><div class="list">`;
+    if(t.esgRoom>0) h+=row("ThaiESG เหลือ "+r(t.esgRoom),`ภาษีลด ~${r(t.esgSave)}`,"ถือ 5 ปีเต็มนับจากวันซื้อ · วงเงินแยกจาก RMF");
+    if(t.rmfRoom>0) h+=row("RMF เหลือ "+r(t.rmfRoom),`ภาษีลด ~${r(t.rmfSave)}`,"ถืออย่างน้อย 5 ปีและจนอายุ 55 ปี · นับรวมเพดาน 500,000 กับ กบข.");
+    const step=t.net-t.br.lo;
+    h+=`</div><div class="small" style="margin-top:8px;line-height:1.6">ลดหย่อนเพิ่ม ${r(Math.min(step,t.rmfRoom+t.esgRoom))} แรก ประหยัดบาทละ ${fmt(t.br.r*100)} สตางค์${step<t.rmfRoom+t.esgRoom&&t.br.lo>150000?` · เกินจากนั้นประหยัดบาทละ ${fmt(taxBracket(t.br.lo).r*100)} สตางค์`:""}</div>`;
+    const hn=typeof healthNums==="function"?healthNums():null;
+    if(hn&&hn.reserve&&hn.reserve.v<3) h+=`<div class="note">เงินสำรองยังไม่ถึง 3 เดือน · เงินในกองทุนลดหย่อนถอนก่อนครบเงื่อนไขไม่ได้ (ต้องคืนภาษี)</div>`;
+  }
+  h+=`<div class="small" style="margin:14px 0 6px"><b>วิธีคิด</b></div><div class="list">${row("เงินได้ทั้งปี",r(t.I))}${row("หักค่าใช้จ่าย 50% (ไม่เกิน 100,000)","−"+r(t.exp))}
+    <details class="line full" style="cursor:pointer"><summary class="row" style="list-style:none"><span>ลดหย่อนรวม ›</span><span>−${r(t.ded)}</span></summary>${t.items.map(([a,b])=>`<div class="row small" style="margin-top:6px"><span>${a}</span><span class="money">฿${fmt(b)}</span></div>`).join("")}</details>
+    ${row("เงินได้สุทธิ",r(t.net))}${row("ภาษีตามขั้นบันได",r(t.tax))}</div>
+    <button class="btn primary" style="width:100%;margin-top:12px" data-do="taxedit">แก้รายการลดหย่อน</button>
+    ${past?`<button class="btn" style="width:100%;margin-top:8px" data-do="taxfiled">${t.c.filed?"✓ ยื่นแล้ว (แตะเพื่อยกเลิก)":"ยื่นภาษีปีนี้แล้ว"}</button>`:(mo>=9&&t.bothSave>0?`<button class="btn" style="width:100%;margin-top:8px" data-do="taxskip">${t.c.skip?"เปิดการเตือนอีกครั้ง":"ไม่ต้องเตือนปีนี้"}</button>`:"")}
+    <div class="small" style="margin-top:12px;line-height:1.6;text-align:center">ประมาณการตามเกณฑ์ปีภาษี 2569 สำหรับเงินเดือน (SSF ไม่ลดหย่อนแล้วตั้งแต่ปี 2568) · ตัวเลขจริงตรวจกับกรมสรรพากรก่อนยื่น · เป็นข้อมูลประกอบ ไม่ใช่คำแนะนำให้ซื้อกองทุน</div>`;
+  openPanel("วางแผนภาษี",h);
+}
+function taxEdit(){
+  const y=TX_Y, c=taxCfg(y), d=taxYearData(y)||{gpf:0,sso:0};
+  openSheet(`รายการลดหย่อน ปี ${BE(y)}`,TX_FIELDS.map(([k,l,hint])=>({label:l,value:+c[k]||"",
+    hint:hint+(k==="sso"&&d.sso?` · หน้าเงินเดือนมีแล้ว ฿${fmt(d.sso)}`:"")+(k==="rmf"&&d.gpf?` · กบข. ทั้งปี ~฿${fmt(d.gpf)} นับในเพดานแล้ว`:"")})),
+    v=>{ TX_FIELDS.forEach(([k],i)=>{ if(v[i]>0) c[k]=v[i]; else delete c[k]; }); });
+  const s=$("sSave"); s.addEventListener("click",()=>setTimeout(()=>taxPanel(y),0));
+}
+function taxTodo(add){
+  const d=new Date(), y=d.getFullYear(), mo=d.getMonth();
+  if(mo>=9){ const t=taxCalc(y); if(t&&t.stepSave>=300&&!t.c.skip)
+    add(TD_IC.cal,"--accent",`ภาษีปี ${BE(y)}: ยังใช้สิทธิลดหย่อนได้อีก`,`ลดหย่อนเพิ่ม <span class="money">฿${fmt(t.step)}</span> แรก ภาษีลด ~<span class="money">฿${fmt(t.stepSave)}</span> · ทำได้ถึงสิ้น ธ.ค.`,"tax"); }
+  if(mo<=2){ const t=taxCalc(y-1); if(t&&t.d.real>=6&&!t.c.filed)
+    add(TD_IC.cal,"--accent",`ยื่นภาษีปี ${BE(y-1)}`,(t.diff>=0?`คาดว่าได้คืน ~<span class="money">฿${fmt(t.diff)}</span>`:`อาจต้องจ่ายเพิ่ม ~<span class="money">฿${fmt(-t.diff)}</span>`)+" · ยื่นออนไลน์ได้ถึงต้น เม.ย.","taxlast"); }
+}
+function taxAction(a){
+  if(a==="tax") return taxPanel(new Date().getFullYear());
+  if(a==="taxlast") return taxPanel(new Date().getFullYear()-1);
+  if(a==="taxprev") return taxPanel(TX_Y-1);
+  if(a==="taxnext") return taxPanel(TX_Y+1);
+  if(a==="taxedit") return taxEdit();
+  if(a==="taxfiled"){ const c=taxCfg(TX_Y); c.filed=!c.filed; save(); refresh(); return taxPanel(TX_Y); }
+  if(a==="taxskip"){ const c=taxCfg(TX_Y); c.skip=!c.skip; save(); refresh(); return taxPanel(TX_Y); }
+}
+
 $("pageSalary").addEventListener("click",ev=>{
   const t=ev.target.closest("[data-s]"); if(!t) return;
   const [a,id]=t.dataset.s.split(":"), m=getMonth(curMonth);
@@ -2309,6 +2404,7 @@ $("pageSalary").addEventListener("click",ev=>{
   if(a==="trackx"){ S.trackExp=!trackExp(); save(); renderSalary(); toast(S.trackExp?"เปิดการจดรายจ่ายแล้ว":"ปิดการจดรายจ่าย · รายจ่ายที่จดไว้ยังอยู่"); return; }
   if(a==="paid"){ m.paid=isoToday(); save(); refresh(); toast("บันทึกว่าเงินเดือนเข้าแล้ว · ต่อไป: ออมก่อนใช้"); return; }
   if(a==="godca"){ todayAction("dca"); return; }
+  if(a==="tax"){ taxPanel(new Date().getFullYear()); return; }
   if(a==="payday"){ openSheet("วันเงินเดือนเข้า",[{label:"เงินเดือนเข้าประมาณวันที่ (1–28)",value:+S.payday||25,hint:"แอปนับรอบเงินเดือนจากวันนี้ เช่น 25 = รอบ ธ.ค. เริ่ม 25 ธ.ค. ถึง 24 ม.ค."}],v=>{ const d=Math.round(v[0]); if(!(d>=1&&d<=28)){toast("ใส่ 1–28");return false;} S.payday=d; }); return; }
   if(a==="chk"){ev.stopPropagation(); const b=m.budget.find(x=>x.id===id); if(!b) return;
     if(!b.applied && !(+b.amt>0)){toast("ใส่จำนวนเงินของรายการนี้ก่อน");return;}
