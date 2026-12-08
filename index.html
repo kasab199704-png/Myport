@@ -312,6 +312,7 @@ body.locked{overflow:hidden}
 .lkforgot{margin-top:22px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
 .lkin{width:100%;box-sizing:border-box;margin-top:12px;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px}
 .sheet a{color:var(--accent)}
+.rtab{display:grid;gap:9px 6px;font-size:13.5px;align-items:center}.rtab b{font-size:12px;color:var(--muted);font-weight:600;text-align:right}.rtab .rv{text-align:right;font-variant-numeric:tabular-nums}.rtab .rl.k{color:var(--muted)}.rtab .rl.sep{grid-column:1/-1;border-top:1px solid var(--line);height:0}
 </style>
 </head>
 <body>
@@ -515,7 +516,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.08-6";
+const APP_VERSION = "2026.12.08-7";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -1063,7 +1064,7 @@ function backupAction(a){
 /* ---------- ซิงก์ข้ามเครื่อง: เข้ารหัสในเครื่อง (AES-GCM, กุญแจจากรหัสผ่าน) แล้วเก็บไฟล์ใน GitHub repo ส่วนตัว ---------- */
 const SYKEY="myPortfolio.sync", SY_FILE="myport-data.enc.json", SY_ITER=310000, SY_AUTO_MS=6*36e5;
 /* ค่าเฉพาะเครื่อง (ไม่ซิงก์) · ค่าที่แอปจดเอง (ซิงก์แต่รวมกันอัตโนมัติ ไม่นับเป็น "แก้ข้อมูล") */
-const SY_SKIP=["tab","hidden","planFrom","fold","lclosed","boardFilter","horoYear","seenToday"], SY_AUTO=["hist","boardSeen"];
+const SY_SKIP=["tab","hidden","planFrom","fold","lclosed","boardFilter","horoYear","seenToday"], SY_AUTO=["hist","boardSeen","bench"];
 let SY_BUSY=false, SY_T=null, SY_CONFLICT=null;
 function syCfg(){ try{ return JSON.parse(localStorage.getItem(SYKEY))||null; }catch(e){ return null; } }
 function syPut(c){ try{ c?localStorage.setItem(SYKEY,JSON.stringify(c)):localStorage.removeItem(SYKEY); }catch(e){} }
@@ -1073,7 +1074,7 @@ const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function syHash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36)+":"+s.length; }
 function syBody(d){ const o={}; Object.keys(d).forEach(k=>{ if(!SY_SKIP.includes(k)) o[k]=d[k]; }); return JSON.stringify(o); }
 function syCore(d){ const o={}; Object.keys(d).forEach(k=>{ if(!SY_SKIP.includes(k)&&!SY_AUTO.includes(k)&&k!=="basket4") o[k]=d[k]; }); return syHash(JSON.stringify(o)); }
-function syMergeAuto(dst,a,b){ dst.hist=Object.assign({},a.hist||{},b.hist||{}); dst.boardSeen=[...new Set([...(b.boardSeen||[]),...(a.boardSeen||[])])].slice(0,200); return dst; }
+function syMergeAuto(dst,a,b){ dst.hist=Object.assign({},a.hist||{},b.hist||{}); dst.bench=Object.assign({},a.bench||{},b.bench||{}); dst.boardSeen=[...new Set([...(b.boardSeen||[]),...(a.boardSeen||[])])].slice(0,200); return dst; }
 async function syDerive(pass,salt){
   const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
   const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:SY_ITER,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
@@ -1363,6 +1364,7 @@ function stackBar(obj){ return `<div class="alloc" style="margin:6px 0 2px">${RC
 let histSaved=0;
 function recordHist(v){
   if(!v.ready||!(v.total>0)) return;
+  try{ recordBench(); }catch(e){}
   S.hist=S.hist||{}; const d=isoToday(), val=Math.round(v.total);
   if(S.hist[d]===val) return; S.hist[d]=val;
   const ks=Object.keys(S.hist).sort(); if(ks.length>400) ks.slice(0,ks.length-400).forEach(k=>delete S.hist[k]);
@@ -1655,8 +1657,56 @@ function plRow(name,cost,val,c){
   const d=val-cost; return `<div class="line full" style="cursor:default"><div class="row"><span>${c?`<i class="sd" style="background:var(${c});margin:0 8px 2px 0"></i>`:""}${name}</span><b class="money ${cls(d)}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))}</b></div>
     <div class="meta"><span class="money">ทุน ฿${fmt(cost)} → ฿${fmt(val)}</span><span class="${cls(d)}">${sign(d)}${fmt(cost?d/cost*100:0,1)}%</span></div></div>`;
 }
+/* ---------- ผลตอบแทนแบบมืออาชีพ: TWR (ฝีมือการลงทุน ไม่นับเงินใส่เพิ่ม) · เงินของคุณจริง (Modified Dietz / XIRR) · เทียบ SET50/ทอง/เงินฝาก ---------- */
+function recordBench(){
+  const s=MK&&MK.trend_assets&&MK.trend_assets.SET50&&+MK.trend_assets.SET50.price, g=goldPerBaht&&goldPerBaht();
+  if(!s&&!g) return; S.bench=S.bench||{}; const d=isoToday(), o=S.bench[d]||{};
+  if(s) o.s=s; if(g) o.g=Math.round(g); S.bench[d]=o;
+  const ks=Object.keys(S.bench).sort(); if(ks.length>800) ks.slice(0,ks.length-800).forEach(k=>delete S.bench[k]);
+}
+const dDays=(a,b)=>(Date.parse(b)-Date.parse(a))/864e5;
+function histPts(){ return Object.entries(S.hist||{}).filter(p=>p[1]>0).sort((a,b)=>a[0]<b[0]?-1:1); }
+/* จุดเริ่มของช่วง: จุดสุดท้ายที่ ≤ from (ถ้าไม่มีใช้จุดแรก) */
+function ptsFrom(pts,from){ let i=0; pts.forEach((p,j)=>{ if(p[0]<=from) i=j; }); return pts.slice(i); }
+function twrOf(ps){ let r=1; for(let i=1;i<ps.length;i++){ const f=dcaIn(ps[i-1][0],ps[i][0]); if(ps[i-1][1]>0) r*=(ps[i][1]-f)/ps[i-1][1]; } return r-1; }
+function flowsOf(a,b){ return (S.dca||[]).filter(d=>d.date>a&&d.date<=b).map(d=>({t:d.date,amt:HIST_KEYS.reduce((s,k)=>s+(+(d.alloc||{})[k]||0),0)})).filter(x=>x.amt); }
+function dietzOf(ps){ const [d0,v0]=ps[0], [d1,v1]=ps[ps.length-1], T=dDays(d0,d1)||1, F=flowsOf(d0,d1);
+  const tot=F.reduce((t,f)=>t+f.amt,0), w=F.reduce((t,f)=>t+f.amt*dDays(f.t,d1)/T,0), base=v0+w; return base>0?(v1-v0-tot)/base:0; }
+function xirrOf(ps){ const [d0,v0]=ps[0], [d1,v1]=ps[ps.length-1]; const cf=[{t:d0,amt:-v0},...flowsOf(d0,d1).map(f=>({t:f.t,amt:-f.amt})),{t:d1,amt:v1}];
+  const npv=r=>cf.reduce((s,c)=>s+c.amt/Math.pow(1+r,dDays(d0,c.t)/365),0); let lo=-0.99, hi=10;
+  if(npv(lo)*npv(hi)>0) return null; for(let i=0;i<200;i++){ const m=(lo+hi)/2; (npv(m)>0?lo=m:hi=m); } return (lo+hi)/2; }
+function benchRet(key,a,b){ const B=S.bench||{}, ks=Object.keys(B).filter(k=>B[k][key]).sort(); if(!ks.length) return null;
+  const at=d=>{ let x=null; for(const k of ks){ if(k<=d) x=k; else break; } return x; };
+  let s=at(a); if(!s&&dDays(a,ks[0])<=3) s=ks[0]; const e=at(b);
+  return s&&e&&s<e?B[e][key]/B[s][key]-1:null; }
+function depositRet(a,b){ const r=+S.hi.rate||0; return r>0?Math.pow(1+r/100,dDays(a,b)/365)-1:null; }
+function retPeriods(){
+  const pts=histPts(); if(pts.length<2) return null; const last=pts[pts.length-1][0], first=pts[0][0];
+  const y=last.slice(0,4)+"-01-01", m30=new Date(Date.parse(last)-30*864e5).toISOString().slice(0,10);
+  const P=[]; if(m30>first) P.push(["30 วัน",m30]); if(y>first&&dDays(y,last)>=7) P.push(["ปีนี้",y]); if(dDays(first,last)>=7) P.push(["ทั้งหมด",first]);
+  return P.map(([lab,f])=>{ const ps=ptsFrom(pts,f), a=ps[0][0];
+    return {lab,a,b:last,days:dDays(a,last),twr:twrOf(ps),mwr:dietzOf(ps),xirr:dDays(a,last)>=365?xirrOf(ps):null,set:benchRet("s",a,last),gold:benchRet("g",a,last),dep:depositRet(a,last)}; });
+}
+function retSection(){
+  const R=retPeriods(); let h=`<div class="shead" style="margin-top:4px"><b>ผลตอบแทนจริง</b></div>`;
+  if(!R||!R.length) return h+`<div class="card" style="cursor:default"><div class="small">ต้องมีข้อมูลมูลค่าอย่างน้อย 7 วัน (แอปจดให้ทุกวันที่เปิด)</div></div>`;
+  const pc=x=>x==null?`<span class="rv small">–</span>`:`<span class="rv ${cls(x)}">${x<0?"−":sign(x)}${fmt(Math.abs(x)*100,1)}%</span>`;
+  const all=R[R.length-1];
+  h+=`<div class="card" style="cursor:default"><div class="rtab" style="grid-template-columns:1.6fr repeat(${R.length},1fr)"><span></span>${R.map(r=>`<b>${r.lab}</b>`).join("")}
+    <span class="rl">พอร์ต (ฝีมือ)</span>${R.map(r=>pc(r.twr)).join("")}
+    <span class="rl">เงินของคุณจริง</span>${R.map(r=>pc(r.xirr!=null?r.xirr:r.mwr)).join("")}
+    <span class="rl sep"></span>
+    <span class="rl k">SET50</span>${R.map(r=>pc(r.set)).join("")}
+    <span class="rl k">ทองคำ</span>${R.map(r=>pc(r.gold)).join("")}
+    ${R.some(r=>r.dep!=null)?`<span class="rl k">ฝากดอกเบี้ยสูง</span>${R.map(r=>pc(r.dep)).join("")}`:""}</div>`;
+  const best=[["SET50",all.set],["ทองคำ",all.gold],["เงินฝาก",all.dep]].filter(x=>x[1]!=null);
+  if(best.length){ const beat=best.filter(x=>all.twr>x[1]).map(x=>x[0]), lose=best.filter(x=>all.twr<=x[1]).map(x=>x[0]);
+    h+=`<div class="small" style="margin-top:10px;line-height:1.6">ตั้งแต่ ${esc(thDate(all.a))}: ${beat.length?`ดีกว่า ${beat.join(" · ")}`:""}${beat.length&&lose.length?" · ":""}${lose.length?`ยังแพ้ ${lose.join(" · ")}`:""}</div>`; }
+  h+=`</div><div class="small" style="margin-top:6px;line-height:1.6"><b>พอร์ต (ฝีมือ)</b> = ผลการลงทุนล้วน ๆ ตัดเงินที่ใส่เพิ่มออก ใช้เทียบกับ SET50/ทองได้ตรง · <b>เงินของคุณจริง</b> = คิดจังหวะที่ใส่เงินด้วย${all.days>=365?" (ช่วงเกิน 1 ปีแสดงเป็นต่อปี)":""} · ราคาเทียบเริ่มเก็บตั้งแต่วันที่อัปเดตแอปนี้ ช่วงที่ยังไม่มีราคาจะเป็น –</div>`;
+  return h;
+}
 function perfDetail(){
-  const v=catValues(), L=LV||{}; let h=`<button class="btn" style="width:100%;margin-bottom:4px" data-do="review">สรุปรายเดือน ›</button>`;
+  const v=catValues(), L=LV||{}; let h=`<button class="btn" style="width:100%;margin-bottom:4px" data-do="review">สรุปรายเดือน ›</button>`+retSection();
   // A) กำไรจริงเทียบต้นทุน
   const stCost=S.stocks.reduce((t,s)=>t+(+s.shares||0)*(+s.cost||0),0), rows=[];
   if(+S.gold.cost&&goldPerBaht()) rows.push(["ทองคำ",+S.gold.cost,v.gold,"--c-gold"]);
@@ -2740,6 +2790,9 @@ document.addEventListener("click",e=>{ const g=e.target.closest("[data-go]"); if
 /* ---------- start ---------- */
 if(!S.seenToday){ S.seenToday=1; S.tab="today"; }  /* เปิดครั้งแรกหลังอัปเดต: พาไปหน้า "วันนี้" */
 snapDaily(); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) snapDaily(); });
+/* ชุดทดสอบอัตโนมัติ (tests/run.js) เรียกสูตรคำนวณผ่าน ?test เท่านั้น */
+if(/[?&]test(&|$)/.test(location.search)) window.__myport={taxOf,taxCalc,twrOf,dietzOf,xirrOf,benchRet,retPeriods,syHash,syCore,syBody,syMergeAuto,syEncrypt,syDecrypt,syDerive,migrate,get S(){ return S; }};
+
 if(lkCfg()) lkShow();
 let SY_LAST=0; const syMaybePull=()=>{ if(syOn()&&Date.now()-SY_LAST>20000){ SY_LAST=Date.now(); syPull().then(()=>{ if(S.tab==="today") refresh(); }); } };
 syMaybePull(); window.addEventListener("online",syMaybePull);
