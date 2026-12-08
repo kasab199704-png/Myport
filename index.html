@@ -385,9 +385,9 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
     <div class="meta"><span id="reserveGoalTxt"></span><span id="reservePct"></span></div>
   </div>
 
-  <h2>เงินในโหล · ของใช้จำเป็น</h2>
+  <details class="fold" id="jarFold"><summary><span>เงินในโหล <span class="small money" id="jarSum" style="font-weight:400"></span></span></summary>
   <div id="jars"></div>
-  <button class="add" id="addJar">+ เพิ่มโหล</button>
+  <button class="add" id="addJar">+ เพิ่มโหล</button></details>
 
   <footer>
     BTC และทองคำอัปเดตสดจาก Binance (ทองใช้ราคา PAXG ซึ่งอิงทองตลาดโลก)<br>
@@ -405,10 +405,8 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
 </div>
 <nav class="tabs">
   <button data-tab="today"><span class="ti"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>วันนี้</button>
-  <button data-tab="board"><span class="ti"><svg class="ic" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i class="bdg" id="boardBdg" hidden></i></span>สัญญาณ</button>
   <button data-tab="port" class="on"><span class="ti"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span>พอร์ต</button>
   <button data-tab="salary"><span class="ti"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/></svg></span>เงินเดือน</button>
-  <button data-tab="horo"><span class="ti"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M17 3v3M15.5 4.5h3"/></svg></span>ดวง</button>
 </nav>
 
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
@@ -496,7 +494,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.08-3";
+const APP_VERSION = "2026.12.08-4";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -643,6 +641,7 @@ function render(){
       ${j.goal?`<div class="progress"><div style="width:${p}%"></div></div><div class="meta"><span>เป้า ฿${fmt(j.goal)}</span><span>${fmt(p)}% · ขาดอีก ฿${fmt(Math.max(0,j.goal-j.balance))}</span></div>`:""}`;
     jh.appendChild(div);
   });
+  setText("jarSum",jarTotal?"฿"+fmt(jarTotal):"");
   // ชั้นพอร์ต
   const L=renderLayers(rate);
   const storeVal=btcVal+goldVal+stockVal;
@@ -953,7 +952,7 @@ $("btnSettings").onclick=()=>{
     S.reserveGoal=v[3]; S.fxManual=v[4]||0;
   });
   const f=document.createElement("div"); f.className="field";
-  f.innerHTML=`<label>สำรอง / กู้คืนข้อมูล</label><button class="btn" style="width:100%" data-do="bkopen">🛟 สำรอง / กู้คืนข้อมูล</button><div class="hint">${esc(bkStatus())}</div>`;
+  f.innerHTML=`<button class="btn" style="width:100%;margin-bottom:12px" data-go="horo">🔮 ปฏิทินดวง</button><label>สำรอง / กู้คืนข้อมูล</label><button class="btn" style="width:100%" data-do="bkopen">🛟 สำรอง / กู้คืนข้อมูล</button><div class="hint">${esc(bkStatus())}</div>`;
   sheet.insertBefore(f,sheet.querySelector(".btns"));
 };
 
@@ -1306,7 +1305,7 @@ function reviewPanel(k){
   let h=`<div class="monthbar"><button class="icon-btn" data-do="rvprev">‹</button><b>${esc(monthLabel(RV_K))}</b><button class="icon-btn" data-do="rvnext" ${RV_K>=monthKey(new Date())?"disabled":""}>›</button></div>`;
   h+=`<div class="card tip" style="cursor:default"><div class="small">1 เรื่องที่ควรปรับ</div><div style="font-size:18px;font-weight:700;margin-top:2px">${esc(tt)}</div><div class="small" style="margin-top:4px;line-height:1.6">${esc(ts)}</div></div>`;
   h+=blk("เงินเดือน",o.sal?kv("เงินเข้าบัญชี",`<span class="money">฿${fmt(o.sal.net)}</span>`)+kv("ออมก่อนใช้",`<span class="money">฿${fmt(o.sal.saved)}</span> <span class="small">/ แผน ฿${fmt(o.sal.savePlan)} · ${o.sal.net?fmt(o.sal.saved/o.sal.net*100,0):0}%</span>`)
-    +kv("ใช้จ่ายจริง",`<span class="money">฿${fmt(o.sal.spent)}</span> <span class="small">/ แผน ฿${fmt(o.sal.spendPlan)}${o.sal.nExp?"":" · ยังไม่ได้จดรายจ่าย"}</span>`)+kv("แบ่งลงทุน (DCA)",o.dca?`<span class="money">฿${fmt(o.dca)}</span>`:"–")
+    +(trackExp()||o.sal.nExp?kv("ใช้จ่ายจริง",`<span class="money">฿${fmt(o.sal.spent)}</span> <span class="small">/ แผน ฿${fmt(o.sal.spendPlan)}${o.sal.nExp?"":" · ยังไม่ได้จดรายจ่าย"}</span>`):kv("แผนใช้จ่าย",`<span class="money">฿${fmt(o.sal.spendPlan)}</span>`))+kv("แบ่งลงทุน (DCA)",o.dca?`<span class="money">฿${fmt(o.dca)}</span>`:"–")
     :`<div class="small">ยังไม่มีข้อมูลเงินเดือนเดือนนี้</div>`);
   h+=blk("พอร์ต",o.port?kv(`${thDate(o.port.d0)} → ${thDate(o.port.d1)}`,`<span class="money">฿${fmt(o.port.v0)} → ฿${fmt(o.port.v1)}</span>`)+kv("ใส่เงินเอง",`<span class="money">${sg(o.port.add)}</span>`)
     +kv("ตลาดให้",`<span class="money ${cls(o.port.mk)}">${sg(o.port.mk)}${o.port.v0?` (${sign(o.port.mk)}${fmt(o.port.mk/o.port.v0*100,1)}%)`:""}</span>`)+`<div class="small" style="margin-top:4px">นับทอง/BTC/หุ้นปันผล/เงินสำรอง · "ใส่เอง" จากบันทึก DCA</div>`
@@ -1326,7 +1325,7 @@ function todoCard(){
   return h+`</div>`;
 }
 function changeCard(T){
-  let h=`<div class="shead"><b>วันนี้มีอะไรเปลี่ยน</b>${MK&&MK.board?`<a data-do="board">ดูทั้งหมด ›</a>`:""}</div>`;
+  let h=`<div class="shead"><b>วันนี้มีอะไรเปลี่ยน</b>${MK&&MK.board?`<a data-do="board">${(n=>n?`สัญญาณทั้งหมด · ใหม่ ${n} ›`:"สัญญาณทั้งหมด ›")(boardEvents().filter(isNewEv).length)}</a>`:""}</div>`;
   if(!T) return h+`<div class="card" style="cursor:default"><div class="small">ยังไม่มีข้อมูลสรุปจากบอท (มาพร้อมรายงานเช้าถัดไป)</div></div>`;
   const st=T.stress, day=(MK.updated||"").slice(0,10);
   const ev=boardEvents().filter(e=>e.d===day).sort((a,b)=>(b.held-a.held)||((EV_RANK[a.k]??9)-(EV_RANK[b.k]??9)));
@@ -1870,6 +1869,7 @@ function healthDetail(){
     row("ห่างแผนมากสุด",h.gap?`${LAYER_META[h.gap.k][1]} ${h.gap.v>0?"+":"−"}${fmt(Math.abs(h.gap.v),0)}%`:"–",h.gap?`สัดส่วนจริงเทียบเป้าของ 4 พอร์ต · ใช้ DCA เติมชั้นที่ขาดก่อน แทนการขายชั้นที่เกิน`:"")}
   </div><div class="small" style="margin-top:8px">เป็นตัวเลขประกอบ ไม่ใช่คำแนะนำ · เกณฑ์เป็นค่าทั่วไป ปรับตามชีวิตจริงได้</div>`;
 }
+function trackExp(){ if(S.trackExp!=null) return !!S.trackExp; return Object.values((S.salary&&S.salary.months)||{}).some(m=>(m.expenses||[]).length); }
 function renderSalary(){
   ensure();
   const m=getMonth(curMonth), el=$("pageSalary");
@@ -1879,7 +1879,7 @@ function renderSalary(){
   const savePlan=sum(saves), spendPlan=sum(spends), plan=savePlan+spendPlan;
   const spentBy={}; m.expenses.forEach(e=>{spentBy[e.cat]=(spentBy[e.cat]||0)+(+e.amt||0);});
   const spent=sum(m.expenses), saved=saves.filter(b=>b.applied).length;
-  const left=net-savePlan-spent, unalloc=net-plan;
+  const left=net-savePlan-spent, unalloc=net-plan, tx=trackExp();
   const pctNet=a=>net>0?` · ${fmt(a/net*100)}%`:"";
   const isNow=curMonth===monthKey(new Date());
   const unc=m.expenses.filter(e=>!spends.some(b=>b.id===e.cat));
@@ -1903,8 +1903,10 @@ function renderSalary(){
     <div class="small money">รายรับ ฿${fmt(inc)} − หัก ฿${money(ded)}</div>
     <div class="stats">
       <div class="stat"><span>แผนออม</span><b class="money">฿${fmt(savePlan)}</b><span>โอนแล้ว ${saved}/${saves.length}</span></div>
-      <div class="stat"><span>ใช้จ่ายจริง</span><b class="money">฿${fmt(spent)}</b><span class="money">แผน ฿${fmt(spendPlan)}</span></div>
-      <div class="stat"><span>คงเหลือใช้ได้</span><b class="money ${left<0?"down":""}">฿${fmt(left)}</b><span>${net?fmt(Math.max(0,left)/net*100)+"%":""}</span></div>
+      ${tx?`<div class="stat"><span>ใช้จ่ายจริง</span><b class="money">฿${fmt(spent)}</b><span class="money">แผน ฿${fmt(spendPlan)}</span></div>
+      <div class="stat"><span>คงเหลือใช้ได้</span><b class="money ${left<0?"down":""}">฿${fmt(left)}</b><span>${net?fmt(Math.max(0,left)/net*100)+"%":""}</span></div>`
+      :`<div class="stat"><span>แผนใช้จ่าย</span><b class="money">฿${fmt(spendPlan)}</b><span>${net?fmt(spendPlan/net*100)+"%":""}</span></div>
+      <div class="stat"><span>ยังไม่จัดสรร</span><b class="money ${unalloc<0?"down":""}">฿${fmt(unalloc)}</b><span>${net?fmt(Math.max(0,unalloc)/net*100)+"%":""}</span></div>`}
     </div>
     ${note}
   </section>
@@ -1935,9 +1937,10 @@ function renderSalary(){
   </div>
 
   <h2>งบค่าใช้จ่าย</h2>
-  <button class="fab" data-s="addExp">+ บันทึกรายจ่าย</button>
+  ${tx?`<button class="fab" data-s="addExp">+ บันทึกรายจ่าย</button>`:""}
   <div class="list" style="margin-top:8px">
     ${spends.map(b=>{const sp=spentBy[b.id]||0, p=+b.amt?sp/b.amt*100:(sp?100:0);
+      if(!tx) return `<div class="line" data-s="bud:${b.id}"><span class="t">${esc(b.name)}</span><span class="r money">฿${fmt(b.amt)}<span class="small"> ${pctNet(+b.amt).replace(" · ","· ")}</span></span></div>`;
       return `<div class="line full" data-s="bud:${b.id}">
         <div class="row"><span class="t">${esc(b.name)}</span>
         <span class="r money"><span class="${sp>b.amt&&b.amt>0?"down":""}">฿${fmt(sp)}</span><span class="small"> / ${fmt(b.amt)}</span></span></div>
@@ -1948,6 +1951,7 @@ function renderSalary(){
     <button class="addline" data-s="addSpend">+ เพิ่มหมวดค่าใช้จ่าย</button>
   </div>
 
+  ${tx?`
   <h2>รายจ่ายเดือนนี้ (${m.expenses.length})</h2>
   <div class="list">
     ${m.expenses.length?[...m.expenses].sort((a,b)=>b.date.localeCompare(a.date)).map(e=>{
@@ -1957,6 +1961,8 @@ function renderSalary(){
         <span class="r money">฿${fmt(e.amt,e.amt%1?2:0)}</span></div>`;}).join("")
     :`<div class="line" style="cursor:default"><span class="small">ยังไม่มีรายจ่าย</span></div>`}
   </div>
+  `:""}
+  <button class="linkbtn small" data-s="trackx" style="display:block;margin:14px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer">${tx?"ปิดการจดรายจ่าย (ใช้แค่งบ)":"เปิดการจดรายจ่ายทีละรายการ"}</button>
   <footer>เดือนใหม่จะคัดลอกแผนจากเดือนล่าสุดให้อัตโนมัติ (ไม่รวมรายจ่าย)<br>แตะ ☐ ที่กบข.หรือหมวดออม แล้วยอดจะถูกเพิ่มเข้าบัญชีหรือโหลในหน้าพอร์ตให้ทันที แตะซ้ำเพื่อยกเลิก</footer>`;
 }
 
@@ -2033,6 +2039,7 @@ $("pageSalary").addEventListener("click",ev=>{
   if(a==="prev"){curMonth=shiftMonth(curMonth,-1);renderSalary();return;}
   if(a==="next"){curMonth=shiftMonth(curMonth,1);renderSalary();return;}
   if(a==="now"){curMonth=monthKey(new Date());renderSalary();return;}
+  if(a==="trackx"){ S.trackExp=!trackExp(); save(); renderSalary(); toast(S.trackExp?"เปิดการจดรายจ่ายแล้ว":"ปิดการจดรายจ่าย · รายจ่ายที่จดไว้ยังอยู่"); return; }
   if(a==="paid"){ m.paid=isoToday(); save(); refresh(); toast("บันทึกว่าเงินเดือนเข้าแล้ว · ต่อไป: ออมก่อนใช้"); return; }
   if(a==="godca"){ todayAction("dca"); return; }
   if(a==="payday"){ openSheet("วันเงินเดือนเข้า",[{label:"เงินเดือนเข้าประมาณวันที่ (1–28)",value:+S.payday||25,hint:"แอปนับรอบเงินเดือนจากวันนี้ เช่น 25 = รอบ ธ.ค. เริ่ม 25 ธ.ค. ถึง 24 ม.ค."}],v=>{ const d=Math.round(v[0]); if(!(d>=1&&d<=28)){toast("ใส่ 1–28");return false;} S.payday=d; }); return; }
@@ -2353,17 +2360,19 @@ function showTab(t){
   if(S.tab==="board"&&t!=="board") markBoardSeen();   /* ออกจากหน้าสัญญาณ = อ่านแล้ว */
   S.tab=t; save(); document.body.dataset.tab=t;
   $("pagePort").hidden=t!=="port"; $("pageSalary").hidden=t!=="salary"; $("pagePlan").hidden=t!=="plan"; $("pageToday").hidden=t!=="today"; $("pageHoro").hidden=t!=="horo"; $("pageBoard").hidden=t!=="board";
-  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t||(b.dataset.tab==="today"&&(t==="board"||t==="horo"))));
   $("pageTitle").textContent=t==="salary"?"เงินเดือน":t==="plan"?"แผน & DCA":t==="today"?"สรุปวันนี้":t==="horo"?"ปฏิทินดวง":t==="board"?"กระดานสัญญาณ":"พอร์ตของฉัน";
   if(t==="salary") renderSalary();
   if(t==="today") renderToday();
   if(t==="plan") renderPlan();
   if(t==="horo") renderHoro();
   if(t==="board") renderBoard();
+  if(t==="board"||t==="horo"){ const pg=$(t==="board"?"pageBoard":"pageHoro"); pg.insertAdjacentHTML("afterbegin",`<button class="back" data-go="today">‹ กลับหน้าวันนี้</button>`); }
   updateBoardBadge();
   window.scrollTo(0,0);
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+document.addEventListener("click",e=>{ const g=e.target.closest("[data-go]"); if(g){ closeSheet(); showTab(g.dataset.go); } });
 
 /* ---------- start ---------- */
 if(!S.seenToday){ S.seenToday=1; S.tab="today"; }  /* เปิดครั้งแรกหลังอัปเดต: พาไปหน้า "วันนี้" */
