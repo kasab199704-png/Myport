@@ -89,7 +89,7 @@ h2{font-size:14px;color:var(--muted);font-weight:500;margin:22px 4px 8px}
 .btn{flex:1;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:600;cursor:pointer;background:var(--card2);color:var(--text)}
 .btn.primary{background:var(--accent);color:var(--on-accent)}
 .btn.danger{background:transparent;color:var(--down);border:1px solid color-mix(in srgb,var(--down) 40%,transparent);flex:0 0 auto;padding:13px 16px}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:#2b3040;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:#2b3040;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 10px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
 .tabs button{flex:1;max-width:240px;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
@@ -293,6 +293,25 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
 .cyc .linkbtn{display:block;margin:6px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
 .todo .th.ok{padding:2px 0 4px;align-items:flex-start}.todo .th.ok>.ic{flex:none;width:26px;height:26px;color:var(--up);margin-top:1px}
 #planCmp .card{margin-top:12px}
+
+/* ล็อก PIN */
+body.locked{overflow:hidden}
+#lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px}
+.lkbox{width:100%;max-width:300px;text-align:center}
+.lkt{font-size:20px;font-weight:700;margin-bottom:18px}
+.lkdots{display:flex;gap:14px;justify-content:center;margin-bottom:10px}
+.lkdots i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--muted)}
+.lkdots i.on{background:var(--text);border-color:var(--text)}
+.lkdots.shake{animation:lks .35s}
+@keyframes lks{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.lkmsg{min-height:20px;font-size:13px;color:var(--down);margin-bottom:14px}
+.lkpad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;justify-items:center}
+.lkpad button{width:72px;height:72px;border-radius:50%;border:0;background:var(--card2);color:var(--text);font:inherit;font-size:26px;cursor:pointer}
+.lkpad button:active{background:var(--line)}
+.lkpad button:disabled{opacity:.4}
+.lkforgot{margin-top:22px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
+.lkin{width:100%;box-sizing:border-box;margin-top:12px;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px}
+.sheet a{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -424,6 +443,8 @@ const SD = {"🟢":"g","🔴":"r","🟡":"y","🔵":"b","🟠":"o","🟣":"p","�
 const SD_TH = {g:"เขียว",r:"แดง",y:"เหลือง",b:"ฟ้า",o:"ส้ม",p:"ม่วง",k:"ดำ",w:"ไม่มีข้อมูล"};
 /* อีโมจิ → ไอคอนเส้น (ทั้งในโค้ดและข้อความที่นำเข้า) ตัวที่ไม่รู้จักคงไว้ตามเดิม */
 const EI = {
+ "☁":'<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.5A3.8 3.8 0 0 1 17.5 18z"/>',
+ "🔒":'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
  "⚡":'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
  "🎯":'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
  "⚠":'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
@@ -494,7 +515,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.08-4";
+const APP_VERSION = "2026.12.08-5";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -512,7 +533,7 @@ function load(){
   try{const s=JSON.parse(localStorage.getItem(KEY)); if(s) return migrate(Object.assign(structuredClone(DEFAULT),s));}catch(e){}
   return structuredClone(DEFAULT);
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} try{ syTouch(); }catch(e){}}
 let S = load();
 
 /* ---------- live data ---------- */
@@ -952,7 +973,7 @@ $("btnSettings").onclick=()=>{
     S.reserveGoal=v[3]; S.fxManual=v[4]||0;
   });
   const f=document.createElement("div"); f.className="field";
-  f.innerHTML=`<button class="btn" style="width:100%;margin-bottom:12px" data-go="horo">🔮 ปฏิทินดวง</button><label>สำรอง / กู้คืนข้อมูล</label><button class="btn" style="width:100%" data-do="bkopen">🛟 สำรอง / กู้คืนข้อมูล</button><div class="hint">${esc(bkStatus())}</div>`;
+  f.innerHTML=`<button class="btn" style="width:100%;margin-bottom:12px" data-go="horo">🔮 ปฏิทินดวง</button><label>ข้อมูลและความเป็นส่วนตัว</label><button class="btn" style="width:100%" data-do="sy">☁️ ซิงก์ข้ามเครื่อง</button><div class="hint" style="margin-bottom:10px">${esc(syStatus())}</div><button class="btn" style="width:100%" data-do="lk">🔒 PIN ล็อกแอป</button><div class="hint" style="margin-bottom:10px">${esc(lkStatus())}</div><button class="btn" style="width:100%" data-do="bkopen">🛟 สำรอง / กู้คืนข้อมูล</button><div class="hint">${esc(bkStatus())}</div>`;
   sheet.insertBefore(f,sheet.querySelector(".btns"));
 };
 
@@ -1037,6 +1058,242 @@ function backupAction(a){
   if(a==="bkcopy"){ const ta=$("bkOut"); (navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>{ markBackedUp(); toast("คัดลอกแล้ว เก็บไว้ในโน้ตส่วนตัว"); },()=>{ ta.select(); toast("เลือกข้อความแล้ว กดคัดลอกเอง"); }); return; }
   if(a==="bkpaste"){ const t=$("bkIn").value.trim(); if(t) restorePreview(t,"ข้อความที่วาง"); return; }
   if(a.startsWith("bksnap")){ const x=snaps()[+a.slice(6)]; if(x) restorePreview(x.s,x.k==="pre"?"จุดก่อนกู้คืน":"จุดย้อนกลับในเครื่อง"); return; }
+}
+
+/* ---------- ซิงก์ข้ามเครื่อง: เข้ารหัสในเครื่อง (AES-GCM, กุญแจจากรหัสผ่าน) แล้วเก็บไฟล์ใน GitHub repo ส่วนตัว ---------- */
+const SYKEY="myPortfolio.sync", SY_FILE="myport-data.enc.json", SY_ITER=310000, SY_AUTO_MS=6*36e5;
+/* ค่าเฉพาะเครื่อง (ไม่ซิงก์) · ค่าที่แอปจดเอง (ซิงก์แต่รวมกันอัตโนมัติ ไม่นับเป็น "แก้ข้อมูล") */
+const SY_SKIP=["tab","hidden","planFrom","fold","lclosed","boardFilter","horoYear","seenToday"], SY_AUTO=["hist","boardSeen"];
+let SY_BUSY=false, SY_T=null, SY_CONFLICT=null;
+function syCfg(){ try{ return JSON.parse(localStorage.getItem(SYKEY))||null; }catch(e){ return null; } }
+function syPut(c){ try{ c?localStorage.setItem(SYKEY,JSON.stringify(c)):localStorage.removeItem(SYKEY); }catch(e){} }
+const syOn=()=>{ const c=syCfg(); return !!(c&&c.repo&&c.token&&c.key); };
+const b64=buf=>{ let s=""; new Uint8Array(buf).forEach(b=>s+=String.fromCharCode(b)); return btoa(s); };
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function syHash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36)+":"+s.length; }
+function syBody(d){ const o={}; Object.keys(d).forEach(k=>{ if(!SY_SKIP.includes(k)) o[k]=d[k]; }); return JSON.stringify(o); }
+function syCore(d){ const o={}; Object.keys(d).forEach(k=>{ if(!SY_SKIP.includes(k)&&!SY_AUTO.includes(k)&&k!=="basket4") o[k]=d[k]; }); return syHash(JSON.stringify(o)); }
+function syMergeAuto(dst,a,b){ dst.hist=Object.assign({},a.hist||{},b.hist||{}); dst.boardSeen=[...new Set([...(b.boardSeen||[]),...(a.boardSeen||[])])].slice(0,200); return dst; }
+async function syDerive(pass,salt){
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+  const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:SY_ITER,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
+  return b64(await crypto.subtle.exportKey("raw",k));
+}
+const syKey=raw=>crypto.subtle.importKey("raw",unb64(raw),"AES-GCM",false,["encrypt","decrypt"]);
+async function syEncrypt(c,body){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await syKey(c.key),new TextEncoder().encode(JSON.stringify({app:"myport",ver:APP_VERSION,at:new Date().toISOString(),dev:c.dev,data:body})));
+  return JSON.stringify({myport:"enc1",kdf:"PBKDF2-SHA256",iter:SY_ITER,salt:c.salt,iv:b64(iv),ct:b64(ct)});
+}
+async function syDecrypt(key,file){
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(file.iv)},await syKey(key),unb64(file.ct));
+  const o=JSON.parse(new TextDecoder().decode(pt)); return {at:o.at,dev:o.dev,body:o.data,d:JSON.parse(o.data)};
+}
+async function syApi(c,path,opt={}){
+  const r=await fetch(`https://api.github.com/repos/${c.repo}${path}`,Object.assign({cache:"no-store"},opt,{headers:Object.assign({Authorization:"Bearer "+c.token,Accept:"application/vnd.github+json"},opt.headers||{})}));
+  if(r.status===404) return null;
+  if(!r.ok){ const e=new Error("http"); e.status=r.status; throw e; }
+  return r.json();
+}
+async function syGet(c){
+  const j=await syApi(c,`/contents/${SY_FILE}`); if(!j) return null;
+  if(!j.content) throw Object.assign(new Error("big"),{status:413});
+  return {sha:j.sha,file:JSON.parse(atob(j.content.replace(/\s/g,"")))};
+}
+const syErrText=e=>!navigator.onLine?"ไม่มีอินเทอร์เน็ต":e&&e.status===401?"token หมดอายุหรือไม่ถูกต้อง · แตะเพื่อใส่ใหม่":e&&e.status===403?"token ไม่มีสิทธิ์เขียนที่เก็บนี้":e&&e.status===413?"ข้อมูลใหญ่เกินไป":e&&e.name==="OperationError"?"รหัสผ่านไม่ตรงกับข้อมูลบนคลาวด์":"เชื่อมต่อ GitHub ไม่ได้";
+function syMark(c,err){ if(err){ c.err=syErrText(err); c.errAt=new Date().toISOString(); } else { c.err=""; c.ok=new Date().toISOString(); } syPut(c); if($("syStat")) $("syStat").textContent=syStatus(); }
+function syStatus(){ const c=syCfg(); if(!syOn()) return "ยังไม่ได้เชื่อม";
+  if(c.err) return "ซิงก์ไม่สำเร็จ: "+c.err;
+  if(!c.ok) return "กำลังเชื่อม…";
+  const t=new Date(c.ok), n=daysSince(c.ok); return `ซิงก์ล่าสุด ${n===0?"วันนี้":thDate(c.ok)} ${String(t.toTimeString()).slice(0,5)} น.`; }
+/* เรียกหลัง save() ทุกครั้ง: ถ้าข้อมูลเปลี่ยนจริง → ส่งขึ้นคลาวด์ภายใน 4 วินาที */
+function syTouch(){ if(!syOn()) return; clearTimeout(SY_T); SY_T=setTimeout(syPush,4000); }
+async function syPush(){
+  const c=syCfg(); if(!syOn()||SY_BUSY||SY_CONFLICT) return; const body=syBody(S), core=syCore(S), full=syHash(body);
+  if(!c.err&&core===c.hash&&(full===c.fhash||Date.now()-(c.pushAt||0)<SY_AUTO_MS)) return;
+  SY_BUSY=true;
+  try{
+    const content=btoa(await syEncrypt(c,body));
+    const j=await syApi(c,`/contents/${SY_FILE}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"sync "+new Date().toISOString().slice(0,16)+" "+c.dev,content,sha:c.sha||undefined})});
+    c.sha=j.content.sha; c.hash=core; c.fhash=full; c.pushAt=Date.now(); syMark(c);
+  }catch(e){
+    SY_BUSY=false;
+    if(e.status===409||e.status===422) return syPull(); // มีเครื่องอื่นอัปเดตก่อน → ดึงมาเทียบ
+    syMark(c,e); return;
+  }
+  SY_BUSY=false;
+}
+/* ดึงจากคลาวด์: ถ้าเครื่องอื่นแก้ และเครื่องนี้ไม่มีอะไรค้าง → ใช้ของคลาวด์ (เก็บจุดย้อนกลับก่อน) · ถ้าแก้ทั้งสองฝั่ง → ให้เลือก */
+async function syPull(){
+  const c=syCfg(); if(!syOn()||SY_BUSY) return; SY_BUSY=true;
+  try{
+    const g=await syGet(c);
+    if(!g){ c.sha=""; c.hash=""; syPut(c); SY_BUSY=false; return syPush(); }
+    if(g.sha===c.sha){ SY_BUSY=false; syMark(c); return syPush(); }
+    const r=await syDecrypt(c.key,g.file), local=syCore(S), dirty=local!==c.hash;
+    if(syCore(r.d)===local){ syMergeAuto(S,r.d,S); try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} c.sha=g.sha; c.hash=local; c.fhash=syHash(syBody(r.d)); syMark(c); SY_BUSY=false; return syPush(); }
+    else if(!dirty){ syApply(c,g.sha,r); }
+    else { SY_CONFLICT={sha:g.sha,r}; syMark(c); syConflictPanel(); }
+  }catch(e){ syMark(c,e); }
+  SY_BUSY=false;
+}
+function syApply(c,sha,r){
+  snapBefore(); const keep={}; SY_SKIP.forEach(k=>{ if(k in S) keep[k]=S[k]; });
+  const n=migrate(Object.assign(structuredClone(DEFAULT),r.d,keep)); syMergeAuto(n,S,r.d); S=n;
+  try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){}
+  c.sha=sha; c.hash=syCore(S); c.fhash=syHash(syBody(r.d)); c.pushAt=Date.now(); syMark(c); applyTheme(); refresh();
+  toast("อัปเดตข้อมูลจากเครื่องอื่นแล้ว");
+}
+function syConflictPanel(){
+  const x=SY_CONFLICT; if(!x) return;
+  openPanel("ข้อมูลไม่ตรงกัน",`<div class="small" style="line-height:1.6">มีการแก้ข้อมูลทั้งในเครื่องนี้และอีกเครื่อง (บนคลาวด์ ${esc(thDate(x.r.at))} ${esc(new Date(x.r.at).toTimeString().slice(0,5))} น.) เลือกว่าจะใช้ชุดไหน อีกชุดจะเก็บไว้เป็นจุดย้อนกลับ</div>
+    <div class="small" style="margin-top:12px"><b>บนคลาวด์</b></div>${bkSummary(x.r.d)}
+    <div class="small" style="margin-top:12px"><b>เครื่องนี้</b></div>${bkSummary(S)}
+    <div class="btns" style="margin-top:14px"><button class="btn" data-do="sylocal">ใช้ของเครื่องนี้</button><button class="btn primary" data-do="sycloud">ใช้บนคลาวด์</button></div>`);
+}
+function syPanel(){
+  const c=syCfg()||{}, on=syOn();
+  if(on) return openPanel("ซิงก์ข้ามเครื่อง",`<div class="card" style="cursor:default"><div class="row"><b>เชื่อมกับ ${esc(c.repo)}</b></div>
+      <div class="small" id="syStat" style="margin-top:4px">${esc(syStatus())}</div>
+      <div class="small" style="margin-top:6px;line-height:1.6">ข้อมูลถูกเข้ารหัสในเครื่องก่อนส่ง · แก้ข้อมูลแล้วแอปส่งขึ้นเองใน ~4 วินาที · เปิดแอปแล้วดึงของล่าสุดลงมาเอง</div>
+      <div class="btns" style="margin-top:10px"><button class="btn primary" data-do="synow">ซิงก์ตอนนี้</button></div></div>
+    <div class="field" style="margin-top:14px"><label>เปลี่ยน token (เมื่อหมดอายุ)</label><div class="inrow" style="margin-top:0"><input id="syTok2" type="password" autocomplete="off" placeholder="github_pat_…"><button data-do="sytok">บันทึก</button></div></div>
+    <div class="small" style="line-height:1.6;margin-top:10px"><b>เครื่องใหม่:</b> เปิดแอป → ตั้งค่า → ซิงก์ข้ามเครื่อง แล้วใส่ชื่อที่เก็บ, token และรหัสผ่านเดิม ข้อมูลจะลงมาเอง</div>
+    <button class="btn danger" style="width:100%;margin-top:14px" data-do="syoff">เลิกซิงก์ในเครื่องนี้</button>
+    <div class="small" style="margin-top:8px;text-align:center">ข้อมูลในเครื่องและบนคลาวด์ยังอยู่ครบ แค่หยุดส่ง/ดึง</div>`);
+  openPanel("ซิงก์ข้ามเครื่อง",`<div class="small" style="line-height:1.7">เก็บข้อมูลแบบเข้ารหัสไว้ใน GitHub ส่วนตัวของคุณ เปลี่ยนมือถือหรือใช้ 2 เครื่องก็ได้ข้อมูลชุดเดียวกัน · ทำครั้งเดียว ~5 นาที</div>
+    <div class="list" style="margin-top:10px">
+      <div class="line full" style="cursor:default"><div class="small" style="line-height:1.7"><b>1. สร้างที่เก็บส่วนตัว</b><br>เปิด <a href="https://github.com/new" target="_blank" rel="noopener">github.com/new</a> · ตั้งชื่อ <b>myport-data</b> · เลือก <b>Private</b> · กด Create</div></div>
+      <div class="line full" style="cursor:default"><div class="small" style="line-height:1.7"><b>2. สร้างกุญแจ (token)</b><br>เปิด <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">หน้าสร้าง token</a> · Repository access: <b>Only select repositories → myport-data</b> · Permissions: <b>Contents → Read and write</b> · กด Generate แล้วคัดลอก</div></div>
+    </div>
+    <div class="field" style="margin-top:12px"><label>3. ชื่อที่เก็บ</label><input id="syRepo" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="ชื่อผู้ใช้/myport-data" value="${esc(c.repo||"")}"></div>
+    <div class="field"><label>token</label><input id="syTok" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+    <div class="field"><label>4. รหัสผ่านเข้ารหัสข้อมูล</label><input id="syPass" type="password" autocomplete="new-password" placeholder="อย่างน้อย 8 ตัว"><div class="hint">ใช้รหัสเดิมทุกเครื่อง · <b>ถ้าลืม จะเปิดข้อมูลบนคลาวด์ไม่ได้</b> จดเก็บไว้ที่ปลอดภัย</div></div>
+    <div class="field"><label>ยืนยันรหัสผ่าน (เฉพาะเครื่องแรก)</label><input id="syPass2" type="password" autocomplete="new-password"></div>
+    <button class="btn primary" style="width:100%" data-do="syconn" id="syBtn">เชื่อมต่อ</button>
+    <div class="small" style="margin-top:10px;text-align:center;line-height:1.6">token เก็บในเครื่องนี้ ใช้ได้เฉพาะที่เก็บ myport-data · GitHub และใครก็ตามอ่านข้อมูลไม่ได้ถ้าไม่มีรหัสผ่าน</div>`);
+}
+async function syConnect(){
+  const repo=($("syRepo").value||"").trim().replace(/^https?:\/\/github\.com\//,"").replace(/\.git$|\/$/g,""), token=($("syTok").value||"").trim(), pass=$("syPass").value||"", pass2=$("syPass2").value||"";
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast("ใส่ชื่อที่เก็บแบบ ชื่อผู้ใช้/myport-data");
+  if(!token) return toast("ใส่ token"); if(pass.length<8) return toast("รหัสผ่านอย่างน้อย 8 ตัว");
+  const btn=$("syBtn"); btn.disabled=true; btn.textContent="กำลังเชื่อม…";
+  const c={repo,token,dev:(syCfg()||{}).dev||("d"+Math.random().toString(36).slice(2,8))};
+  const fail=t=>{ btn.disabled=false; btn.textContent="เชื่อมต่อ"; toast(t); };
+  try{
+    const info=await syApi(c,""); if(!info) return fail("ไม่พบที่เก็บ หรือ token ไม่มีสิทธิ์เข้าที่เก็บนี้");
+    if(!info.private) return fail("ที่เก็บต้องเป็น Private เท่านั้น");
+    const g=await syGet(c);
+    if(g){ // มีข้อมูลบนคลาวด์แล้ว → เครื่องที่ 2
+      if(g.file.myport!=="enc1") return fail("ไฟล์บนคลาวด์ไม่ใช่ข้อมูลของแอปนี้");
+      c.salt=g.file.salt; c.key=await syDerive(pass,unb64(c.salt));
+      let r; try{ r=await syDecrypt(c.key,g.file); }catch(e){ return fail("รหัสผ่านไม่ตรงกับข้อมูลบนคลาวด์"); }
+      syPut(c);
+      if(!hasData()||syCore(r.d)===syCore(S)) return syApply(c,g.sha,r), syPanel();
+      SY_CONFLICT={sha:g.sha,r}; return syConflictPanel();
+    }
+    if(pass!==pass2) return fail("รหัสผ่านทั้งสองช่องไม่ตรงกัน");
+    const salt=crypto.getRandomValues(new Uint8Array(16)); c.salt=b64(salt); c.key=await syDerive(pass,salt); syPut(c);
+    await syPush(); const n=syCfg(); if(n.err) return fail(n.err);
+    toast("เชื่อมแล้ว · ข้อมูลขึ้นคลาวด์แล้ว"); syPanel(); refresh();
+  }catch(e){ fail(syErrText(e)); }
+}
+async function syCheckPass(pass){ const c=syCfg(); if(!syOn()||!c.salt) return false; try{ return (await syDerive(pass,unb64(c.salt)))===c.key; }catch(e){ return false; } }
+function syAction(a){
+  if(a==="sy") return syPanel();
+  if(a==="syconn") return syConnect();
+  if(a==="syconf") return syConflictPanel();
+  if(a==="synow"){ const c=syCfg(); c.err="x"; syPut(c); toast("กำลังซิงก์…"); return syPull().then(()=>{ if($("syStat")) $("syStat").textContent=syStatus(); toast(syCfg().err?"ซิงก์ไม่สำเร็จ":"ซิงก์แล้ว"); refresh(); }); }
+  if(a==="sytok"){ const t=($("syTok2").value||"").trim(); if(!t) return; const c=syCfg(); c.token=t; c.err=""; syPut(c); toast("บันทึก token แล้ว"); return syPull().then(()=>{ syPanel(); refresh(); }); }
+  if(a==="syoff"){ const b=document.querySelector('[data-do="syoff"]'); if(!b.dataset.c){ b.dataset.c=1; b.textContent="แตะอีกครั้งเพื่อยืนยัน"; return; }
+    syPut(null); SY_CONFLICT=null; toast("เลิกซิงก์แล้ว"); closeSheet(); refresh(); return; }
+  if(a==="sycloud"&&SY_CONFLICT){ const x=SY_CONFLICT; SY_CONFLICT=null; closeSheet(); return syApply(syCfg(),x.sha,x.r); }
+  if(a==="sylocal"&&SY_CONFLICT){ const x=SY_CONFLICT, c=syCfg(); SY_CONFLICT=null; syMergeAuto(S,x.r.d,S); save(); c.sha=x.sha; c.hash=""; syPut(c); closeSheet(); toast("ใช้ของเครื่องนี้ · กำลังส่งขึ้นคลาวด์"); return syPush(); }
+}
+
+/* ---------- ล็อกแอปด้วย PIN: กันคนอื่นเปิดดูในมือถือ (เก็บแค่ค่าแฮชของ PIN) ---------- */
+const LKKEY="myPortfolio.lock", LK_IDLE=60000;
+let LK_IN="", LK_HIDDEN_AT=0, LK_SET=null;
+function lkCfg(){ try{ return JSON.parse(localStorage.getItem(LKKEY))||null; }catch(e){ return null; } }
+async function lkHash(pin,salt){ const b=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);
+  return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:unb64(salt),iterations:100000,hash:"SHA-256"},b,256)); }
+function lkShow(cover){
+  let el=$("lock"); if(!el){ el=document.createElement("div"); el.id="lock"; document.body.appendChild(el); }
+  document.body.classList.add("locked");
+  if(cover){ el.innerHTML=""; el.dataset.cover=1; return; }
+  delete el.dataset.cover; LK_IN=""; lkDraw();
+}
+function lkDraw(msg){
+  const el=$("lock"), c=lkCfg(); if(!el||!c) return; const wait=Math.max(0,Math.ceil(((c.until||0)-Date.now())/1000));
+  el.innerHTML=`<div class="lkbox"><div class="lkt">ใส่ PIN</div><div class="lkdots">${Array.from({length:c.len},(_,i)=>`<i class="${i<LK_IN.length?"on":""}"></i>`).join("")}</div>
+    <div class="lkmsg">${esc(msg||(wait?`ใส่ผิดหลายครั้ง รออีก ${wait} วินาที`:""))}</div>
+    <div class="lkpad">${[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map(k=>k===""?"<span></span>":`<button data-lk="${k}" ${wait?"disabled":""}>${k}</button>`).join("")}</div>
+    <button class="lkforgot" data-lk="forgot">ลืม PIN</button></div>`;
+  if(wait) setTimeout(()=>{ if($("lock")&&document.body.classList.contains("locked")) lkDraw(); },1000);
+}
+async function lkKey(k){
+  const c=lkCfg(); if(!c) return lkHide();
+  if(k==="forgot") return lkForgot();
+  if(k==="⌫"){ LK_IN=LK_IN.slice(0,-1); return lkDraw(); }
+  if(LK_IN.length>=c.len) return; LK_IN+=k; lkDraw();
+  if(LK_IN.length<c.len) return;
+  if(await lkHash(LK_IN,c.salt)===c.hash){ c.fails=0; c.until=0; localStorage.setItem(LKKEY,JSON.stringify(c)); return lkHide(); }
+  c.fails=(c.fails||0)+1; if(c.fails>=5) c.until=Date.now()+30000*(c.fails-4); localStorage.setItem(LKKEY,JSON.stringify(c));
+  LK_IN=""; lkDraw("PIN ไม่ถูกต้อง"); const d=document.querySelector(".lkdots"); if(d){ d.classList.add("shake"); }
+}
+function lkHide(){ const el=$("lock"); if(el) el.remove(); document.body.classList.remove("locked"); LK_IN=""; }
+function lkForgot(){
+  const el=$("lock");
+  el.innerHTML=`<div class="lkbox"><div class="lkt">ลืม PIN</div>${syOn()?`<div class="lkmsg" style="color:var(--muted);line-height:1.6">ใส่รหัสผ่านซิงก์ (รหัสที่ใช้เข้ารหัสข้อมูล) เพื่อปลดล็อกและปิด PIN</div>
+      <input id="lkPass" type="password" class="lkin" autocomplete="current-password"><button class="btn primary" style="width:100%;margin-top:10px" data-lk="pass">ปลดล็อก</button>`
+    :`<div class="lkmsg" style="color:var(--muted);line-height:1.6">ยังไม่ได้เชื่อมซิงก์ จึงปลดล็อกได้ทางเดียว: ล้างข้อมูลแอปในเครื่องนี้ แล้วกู้คืนจากไฟล์สำรองใน iCloud Drive</div>
+      <button class="btn danger" style="width:100%;margin-top:10px" data-lk="wipe">ล้างข้อมูลในเครื่องนี้</button>`}
+    <button class="lkforgot" data-lk="back">กลับไปใส่ PIN</button></div>`;
+}
+document.addEventListener("click",async e=>{ const b=e.target.closest("[data-lk]"); if(!b) return; e.stopPropagation(); const k=b.dataset.lk;
+  if(k==="back") return lkDraw();
+  if(k==="pass"){ b.disabled=true; if(await syCheckPass($("lkPass").value||"")){ localStorage.removeItem(LKKEY); lkHide(); toast("ปลดล็อกแล้ว · ปิด PIN แล้ว ตั้งใหม่ได้ในตั้งค่า"); } else { b.disabled=false; toast("รหัสผ่านไม่ถูกต้อง"); } return; }
+  if(k==="wipe"){ if(!b.dataset.c){ b.dataset.c=1; b.textContent="แตะอีกครั้ง: ลบข้อมูลทั้งหมดในเครื่องนี้"; return; }
+    [KEY,SNAPKEY,LKKEY,SYKEY].forEach(x=>localStorage.removeItem(x)); location.reload(); return; }
+  lkKey(k);
+});
+document.addEventListener("visibilitychange",()=>{ if(!lkCfg()) return;
+  if(document.hidden){ LK_HIDDEN_AT=Date.now(); if(!document.body.classList.contains("locked")) lkShow(true); }
+  else { const el=$("lock"); if(el&&el.dataset.cover){ if(Date.now()-LK_HIDDEN_AT>LK_IDLE) lkShow(); else lkHide(); } } });
+function lkPanel(){
+  const on=!!lkCfg(); LK_SET={step:on?"old":"new",a:""};
+  openPanel(on?"PIN ล็อกแอป":"ตั้ง PIN ล็อกแอป",`<div class="small" style="line-height:1.6">${on?"ใส่ PIN ปัจจุบันเพื่อเปลี่ยนหรือปิด":"ใช้ PIN 4–6 หลัก · แอปจะล็อกเมื่อเปิดใหม่ หรือสลับกลับมาหลังพักเกิน 1 นาที · ระหว่างสลับแอปหน้าจอจะถูกซ่อน"}</div>
+    <div class="field" style="margin-top:12px"><label id="lkL">${on?"PIN ปัจจุบัน":"PIN ใหม่"}</label><input id="lkI" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></div>
+    <button class="btn primary" style="width:100%" data-do="lknext">ถัดไป</button>
+    ${on?`<div class="small" style="margin-top:10px;text-align:center">ใส่ PIN ปัจจุบันแล้วเลือกเปลี่ยนหรือปิดได้ในขั้นถัดไป</div>`:`<div class="small" style="margin-top:10px;text-align:center;line-height:1.6">${syOn()?"ลืม PIN: ปลดได้ด้วยรหัสผ่านซิงก์":"แนะนำเชื่อมซิงก์ก่อน เพื่อปลด PIN ได้ถ้าลืม"}</div>`}`);
+}
+async function lkAction(a){
+  if(a==="lk") return lkPanel();
+  const v=($("lkI")&&$("lkI").value)||"", L=LK_SET||{};
+  if(a==="lkoff"){ localStorage.removeItem(LKKEY); toast("ปิด PIN แล้ว"); closeSheet(); return refresh(); }
+  if(a==="lkchg"){ L.step="new"; $("lkL").textContent="PIN ใหม่"; $("lkI").value=""; document.querySelector('[data-do="lkchg"]').parentNode.outerHTML='<button class="btn primary" style="width:100%" data-do="lknext">ถัดไป</button>'; return; }
+  if(a!=="lknext") return;
+  if(L.step==="old"){ const c=lkCfg(); if(await lkHash(v,c.salt)!==c.hash) return toast("PIN ไม่ถูกต้อง");
+    const b=document.querySelector('[data-do="lknext"]'); b.outerHTML='<div class="btns"><button class="btn danger" data-do="lkoff" style="flex:1">ปิด PIN</button><button class="btn primary" data-do="lkchg">เปลี่ยน PIN</button></div>'; $("lkI").value=""; return; }
+  if(!/^\d{4,6}$/.test(v)) return toast("PIN เป็นตัวเลข 4–6 หลัก");
+  if(L.step==="new"){ L.a=v; L.step="again"; $("lkL").textContent="ใส่ PIN ใหม่อีกครั้ง"; $("lkI").value=""; $("lkI").focus(); return; }
+  if(L.step==="again"){ if(v!==L.a){ L.step="new"; $("lkL").textContent="PIN ใหม่"; $("lkI").value=""; return toast("PIN ไม่ตรงกัน ลองใหม่"); }
+    const salt=b64(crypto.getRandomValues(new Uint8Array(16))); localStorage.setItem(LKKEY,JSON.stringify({salt,len:v.length,hash:await lkHash(v,salt)}));
+    toast("ตั้ง PIN แล้ว"); closeSheet(); refresh(); }
+}
+const lkStatus=()=>lkCfg()?"เปิดอยู่":"ปิดอยู่";
+
+/* ---------- iPhone: เตือนให้เพิ่มลงหน้าจอโฮม (Safari ลบข้อมูลเว็บที่ไม่ได้เปิด 7 วัน) ---------- */
+const INSTKEY="myPortfolio.inst";
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isStandalone=()=>navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+function needInstall(){ return isIOS()&&!isStandalone()&&(localStorage.getItem(INSTKEY)||"")<=isoToday(); }
+function installPanel(){
+  openPanel("เพิ่มแอปลงหน้าจอโฮม",`<div class="small" style="line-height:1.7">ถ้าเปิดผ่าน Safari แล้วไม่ได้เปิดนาน ~7 วัน iPhone อาจลบข้อมูลของเว็บทิ้งเอง แอปที่อยู่บนหน้าจอโฮมไม่โดนกฎนี้</div>
+    <div class="list" style="margin-top:10px">${["แตะปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรขึ้น) ด้านล่างของ Safari","เลือก <b>เพิ่มไปยังหน้าจอโฮม</b> แล้วกด เพิ่ม",
+      "<b>สำคัญ:</b> ข้อมูลใน Safari กับแอปบนหน้าจอโฮมแยกกัน · เชื่อมซิงก์ในเครื่องนี้ก่อน แล้วเปิดแอปจากหน้าจอโฮมเชื่อมซิงก์อีกครั้ง ข้อมูลจะตามมา (หรือใช้ไฟล์สำรอง)"]
+      .map((t,i)=>`<div class="line full" style="cursor:default"><div class="small" style="line-height:1.7">${i+1}. ${t}</div></div>`).join("")}</div>
+    <div class="btns" style="margin-top:12px"><button class="btn" data-do="instlater">ไว้ทีหลัง</button>${syOn()?"":`<button class="btn primary" data-do="sy">เชื่อมซิงก์ก่อน</button>`}</div>`);
 }
 
 
@@ -1170,6 +1427,7 @@ function nearestRule(){
 /* การ์ด "วันนี้ต้องทำอะไร" (บนสุดของหน้าวันนี้): รวมเฉพาะเรื่องที่ต้องลงมือ — ไม่มีเรื่อง = บอกว่าไม่ต้องทำอะไร */
 const TD_IC={check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',coin:'<circle cx="9" cy="9" r="6"/><path d="M15.5 8.5A6 6 0 1 1 9 15.5"/>',
   save:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5.6 5.6 3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>',
+  cloud:'<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.5A3.8 3.8 0 0 1 17.5 18z"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
   cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
 function todoItems(){
   const out=[], add=(ic,c,t,s,act,extra="")=>out.push({ic,c,t,s,act,extra});
@@ -1198,7 +1456,12 @@ function todoItems(){
   if(new Date().getDate()<=7&&!(S.reviewed&&S.reviewed[pm])&&hasMonth(pm))
     add(TD_IC.cal,"--accent",`สรุปเดือน${new Date(pm+"-15").toLocaleDateString("th-TH",{month:"long"})}พร้อมแล้ว`,"เงินเดือน · พอร์ต · การตัดสินใจ · 1 เรื่องที่ควรปรับ","review");
   // 5) สำรองข้อมูล
-  if(hasData()){ const n=daysSince(S.backupAt);
+  const sc=syCfg(), syncOk=syOn()&&!sc.err&&daysSince(sc.ok)!=null&&daysSince(sc.ok)<BK_DAYS;
+  if(syOn()&&sc.err&&sc.errAt&&Date.now()-Date.parse(sc.errAt)<864e5*30&&(!sc.ok||Date.parse(sc.errAt)>Date.parse(sc.ok)))
+    add(TD_IC.cloud,"--down","ซิงก์ไม่สำเร็จ",esc(sc.err),"sy");
+  if(SY_CONFLICT) add(TD_IC.cloud,"--c-gold","ข้อมูลสองเครื่องไม่ตรงกัน","แตะเพื่อเลือกว่าจะใช้ชุดไหน","syconf");
+  if(hasData()&&needInstall()) add(TD_IC.phone,"--c-gold","เพิ่มแอปลงหน้าจอโฮม","กันข้อมูลหายเมื่อไม่ได้เปิด Safari นาน · แตะดูวิธี","install");
+  if(hasData()&&!syncOk){ const n=daysSince(S.backupAt);
     if((n==null||n>=BK_DAYS)&&!(S.backupSnooze&&S.backupSnooze>isoToday()))
       add(TD_IC.save,"--c-gold",n==null?"สำรองข้อมูลครั้งแรก":`สำรองข้อมูล (ไม่ได้สำรองมา ${n} วัน)`,'แตะแล้วเลือก "บันทึกไปยังไฟล์" → iCloud Drive',"bkfile");
   }
@@ -1468,6 +1731,10 @@ function tradeCalcHTML(){
 }
 function todayAction(a){
   if(a.startsWith("bk")) return backupAction(a);
+  if(a.startsWith("sy")) return syAction(a);
+  if(a.startsWith("lk")) return lkAction(a);
+  if(a==="install") return installPanel();
+  if(a==="instlater"){ localStorage.setItem(INSTKEY,new Date(Date.now()+14*864e5).toISOString().slice(0,10)); closeSheet(); refresh(); return; }
   const v=catValues();
   if(a==="port"){ closeSheet(); showTab("port"); return; }
   if(a==="dca"){ closeSheet(); showTab("plan"); setTimeout(()=>{ const i=$("dcaAmt"); if(i){ i.scrollIntoView({block:"center"}); i.focus(); } },50); return; }
@@ -2377,6 +2644,10 @@ document.addEventListener("click",e=>{ const g=e.target.closest("[data-go]"); if
 /* ---------- start ---------- */
 if(!S.seenToday){ S.seenToday=1; S.tab="today"; }  /* เปิดครั้งแรกหลังอัปเดต: พาไปหน้า "วันนี้" */
 snapDaily(); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) snapDaily(); });
+if(lkCfg()) lkShow();
+let SY_LAST=0; const syMaybePull=()=>{ if(syOn()&&Date.now()-SY_LAST>20000){ SY_LAST=Date.now(); syPull().then(()=>{ if(S.tab==="today") refresh(); }); } };
+syMaybePull(); window.addEventListener("online",syMaybePull);
+document.addEventListener("visibilitychange",()=>{ if(document.hidden){ if(syOn()){ clearTimeout(SY_T); syPush(); } } else syMaybePull(); });
 try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persisted().then(p=>p||navigator.storage.persist()).then(p=>{ BK_PERSIST=!!p; }).catch(()=>{}); }catch(e){}
 ensure(); render(); showTab(["salary","plan","today","port","horo","board"].includes(S.tab)?S.tab:"today"); loadFx(); connect(); loadMarket();
 setInterval(loadMarket,30*60*1000);
