@@ -287,6 +287,8 @@ footer{margin-top:22px;font-size:11.5px;color:var(--muted);line-height:1.6;text-
 .cyc .cs.ok>i{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}.cyc .cs.ok>i .ic{width:14px;height:14px}.cyc .cs.ok>div>div:first-child{color:var(--muted)}
 .cyc .cs.nx>i{background:var(--accent);color:var(--on-accent)}.cyc .cs .btn{flex:none;padding:8px 14px}
 .hstats{margin-top:0;cursor:pointer}.hstats .stat{background:var(--card);padding:12px;border-radius:16px;box-shadow:var(--shadow)}.hstats .stat b{font-size:18px;margin:2px 0}
+.line.dck{justify-content:flex-start;gap:12px;cursor:pointer;line-height:1.5}.dck input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.dwhy{width:100%;box-sizing:border-box;margin-top:10px;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px}
 .cyc .linkbtn{display:block;margin:6px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
 .todo .th.ok{padding:2px 0 4px;align-items:flex-start}.todo .th.ok>.ic{flex:none;width:26px;height:26px;color:var(--up);margin-top:1px}
 #planCmp .card{margin-top:12px}
@@ -493,7 +495,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.08-1";
+const APP_VERSION = "2026.12.08-2";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -1128,7 +1130,7 @@ function renderToday(){
     ${v.ready&&pts.length>1?(dd!=null?`<span class="chip money ${dd>=0?"up":"down"}">วันนี้ ${dd>=0?"+":"−"}฿${fmt(Math.abs(dd))} (${dd>=0?"+":"−"}${fmt(Math.abs(ddp),2)}%)</span>
       <div class="small money" style="margin-top:6px">ตั้งแต่ ${esc(thDate(pts[0][0]))} <span class="${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))}</span></div>`
       :`<span class="chip money ${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))} ตั้งแต่ ${esc(thDate(pts[0][0]))}</span>`)+sparkSVG(pts)
-      :`<div class="small" style="margin-top:6px">กราฟมูลค่าจะเริ่มแสดงเมื่อมีข้อมูล 2 วันขึ้นไป (แอปจดให้ทุกวันที่เปิด)</div>`}<button class="hlink" data-do="perf">ผลงานจริง: กำไรเทียบต้นทุน · เงินใส่เอง vs ตลาด ›</button></section>`;
+      :`<div class="small" style="margin-top:6px">กราฟมูลค่าจะเริ่มแสดงเมื่อมีข้อมูล 2 วันขึ้นไป (แอปจดให้ทุกวันที่เปิด)</div>`}<button class="hlink" data-do="perf">ผลงานจริง · เงินใส่เอง vs ตลาด · สมุดการตัดสินใจ ›</button></section>`;
   h=staleBanner()+todoCard()+h;
   h+=horoStrip();   // ดวงวันนี้ (แสดงเมื่อนำเข้าดวงแล้ว)
   // 2) การ์ด 4 พอร์ต (แตะ = ไปหน้าพอร์ตที่ชั้นนั้น)
@@ -1177,11 +1179,8 @@ function todoItems(){
     if(LV.trendCap>0&&LV.trend<=LV.trendCap*(1-stop/100)) add(ICON_P.trend,"--down","เขียวแดงขาดทุนถึงจุดหยุด",`ขาดทุน ${fmt((1-LV.trend/LV.trendCap)*100,0)}% ของทุน · หยุดและทบทวนกติกา`,"layer",'data-l="trend"');
   }
   // 2) สัญญาณวันนี้ที่เกี่ยวกับของที่ถือ / ครบกติกา
-  if(MK&&MK.board){ const day=(MK.updated||"").slice(0,10), wk=weeklyHeld();
-    boardEvents().filter(e=>e.d===day&&(e.held||e.k==="rule"||(e.k==="basket"&&LV&&LV.trendCap>0)||(e.k==="weekly"&&/ออก/.test(wk)))).slice(0,4).forEach(e=>{
-      const [ik,c,lab]=BK[e.k]||["trend","--muted",""];
-      add(BIC[ik],c,e.t+(e.from&&e.to?` ${ZE[e.from]||""}→${ZE[e.to]||""}`:""),lab+(e.held?" · ถืออยู่":"")+" · ตรวจกราฟเองก่อนตัดสินใจ","bgo",`data-k="${e.k}"`); });
-  }
+  decEvents().slice(0,4).forEach(e=>{ const [ik,c,lab]=BK[e.k]||["trend","--muted",""];
+    add(BIC[ik],c,e.t+(e.from&&e.to?` ${ZE[e.from]||""}→${ZE[e.to]||""}`:""),lab+(e.held?" · ถืออยู่":"")+(e.d<(MK.updated||"").slice(0,10)?` · ${thDate(e.d)}`:"")+" · แตะเพื่อเช็กก่อนตัดสินใจ","dec",`data-ek="${esc(evKey(e))}"`); });
   // 3) Spec กำไรจนถึงเป้าแล้ว → ตัดส่วนเกินเข้า Store
   if(LV&&LV.specCap>0&&LV.sum){ const tg=S.layers.target, ts=Object.keys(LAYER_META).reduce((t,k)=>t+(+tg[k]||0),0)||1, tp=(+tg.spec||0)*100/ts,
       pl=LV.spec-LV.specCap, cut=Math.min(pl,LV.spec-LV.sum*tp/100);
@@ -1200,6 +1199,68 @@ function todoItems(){
       add(TD_IC.save,"--c-gold",n==null?"สำรองข้อมูลครั้งแรก":`สำรองข้อมูล (ไม่ได้สำรองมา ${n} วัน)`,'แตะแล้วเลือก "บันทึกไปยังไฟล์" → iCloud Drive',"bkfile");
   }
   return out;
+}
+/* ---------- ระบบช่วยตัดสินใจ: เช็กก่อนตัดสินใจ → บันทึก "ทำ/ไม่ทำ" → ดูผลย้อนหลังว่าการตัดสินใจแบบไหนได้ผล ---------- */
+const DEC_RULE={invest:"Invest: เขียวถือ แดงออกพักเงินสด",growthw:"หุ้นเติบโต แบบ B: ออกเมื่อ W แดง กลับเข้าเมื่อ W เขียว (ตัดสินหลังปิดวันศุกร์)",
+  weekly:"หุ้นเติบโต แบบ B: ออกเมื่อ W แดง กลับเข้าเมื่อ W เขียว",basket:"เขียวแดง: ช่องละ 1/4 ของทุน · เขียวถือ แดงออก",
+  rule:"มวลชนกลัว + CDC กลับตัว → พิจารณาเข้า (ตรวจกราฟเองก่อน)",stock:"หุ้นปันผล: ถือยาวตามพื้นฐาน · สีเป็นข้อมูลประกอบจังหวะซื้อเพิ่ม"};
+const DEC_K=["invest","growthw","weekly","basket","rule","stock"];
+const DEC_CHECK=["ตรงตามกติกา ไม่ใช่ตามความรู้สึก/ข่าว","ขนาดไม่ทำให้ชั้นนั้นเกินเป้า และรู้ว่าจะซื้อ/ขายเท่าไร","ถ้าผิดทาง ยอมรับได้และรู้จุดออก"];
+let DEC_EV=null;
+const decisions=()=>(S.decisions=S.decisions||[]);
+const decided=e=>decisions().some(x=>x.key===evKey(e));
+function evDir(e){ return e.to?(isBull(e.to)?1:-1):(e.k==="rule"?1:0); }
+function symPrice(a){
+  if(!a||!MK) return 0; const A={Gold:"XAUUSD",BTC:"BTCUSD"}[a]||a, T=MK.trend_assets||{};
+  return (MK.growth&&MK.growth.stocks&&MK.growth.stocks[A]&&MK.growth.stocks[A].price)||(MK.stocks&&MK.stocks[A]&&MK.stocks[A].price)||(T[A]&&T[A].price)||0;
+}
+function heldOf(a){
+  const s=(S.stocks||[]).find(x=>x.sym===a); if(s) return {n:+s.shares||0,v:(+s.shares||0)*stockPx(s).price,where:"หุ้นปันผล"};
+  const i=((S.layers&&S.layers.invest)||[]).find(x=>x.sym===a); if(i){ const p=invPx(i,fx()); return {n:+i.shares||0,v:(+i.shares||0)*p.thb,where:"Invest"}; }
+  return null;
+}
+/* สัญญาณที่ต้องตัดสินใจ: 3 วันล่าสุด · ของที่ถือ/ครบกติกา/ตะกร้าเขียวแดง (มีทุน) · ยังไม่ได้ตัดสินใจ */
+function decEvents(){
+  if(!(MK&&MK.board)) return []; const day=(MK.updated||"").slice(0,10), from=new Date(Date.parse(day)-2*864e5).toISOString().slice(0,10), wk=weeklyHeld();
+  return boardEvents().filter(e=>e.d>=from&&DEC_K.includes(e.k)&&(e.held||e.k==="rule"||(e.k==="basket"&&LV&&LV.trendCap>0)||(e.k==="weekly"&&/ออก/.test(wk)))&&!decided(e));
+}
+function decideSheet(key){
+  const e=boardEvents().find(x=>evKey(x)===key); if(!e) return; DEC_EV=e;
+  const dir=evDir(e), h=heldOf(e.a), prev=decisions().find(x=>x.a&&x.a===e.a), [ik,c,lab]=BK[e.k]||["trend","--muted",""];
+  const sig=dir>0?"เข้า / ถือต่อ":dir<0?"ออก / ลด":"ข้อมูลประกอบ";
+  openPanel("เช็กก่อนตัดสินใจ",`<div class="small">${esc(thDate(e.d))} · ${esc(lab)}${e.held?" · ถืออยู่":""}</div>
+    <div class="card dec" style="cursor:default;margin-top:8px"><div class="et" style="font-size:16px;font-weight:700">${esc(e.t)}${e.from&&e.to?` ${ZE[e.from]||""}→${ZE[e.to]||""}`:""}</div>
+      <div class="row" style="margin-top:8px"><span class="small">สัญญาณตามกติกา</span><b>${sig}</b></div>
+      <div class="small" style="line-height:1.6;margin-top:4px">${esc(e.sub&&/กติกา/.test(e.sub)?e.sub:DEC_RULE[e.k]||e.sub||"")}</div>
+      ${h?`<div class="row" style="margin-top:8px"><span class="small">ถืออยู่ (${h.where})</span><span class="money">${fmt(h.n)} หุ้น ≈ ฿${fmt(h.v)}${LV&&LV.sum?` · ${fmt(h.v/LV.sum*100,1)}%`:""}</span></div>`:""}
+      ${prev?`<div class="small" style="margin-top:6px">ครั้งก่อนกับ ${esc(e.a)} (${esc(thDate(prev.at))}): ${prev.act==="do"?"ทำตามสัญญาณ":"ไม่ทำ"}${prev.why?` · "${esc(prev.why)}"`:""}</div>`:""}</div>
+    <div class="small" style="margin:14px 0 6px"><b>เช็ก 3 ข้อก่อนกด</b></div>
+    <div class="list">${DEC_CHECK.map((t,i)=>`<label class="line dck"><input type="checkbox" id="dc${i}"><span>${t}</span></label>`).join("")}</div>
+    <input id="decWhy" class="dwhy" placeholder="เหตุผลสั้นๆ (ไม่บังคับ) เช่น รอปิดสัปดาห์ก่อน">
+    <div class="btns" style="margin-top:10px"><button class="btn" data-do="decskip">ไม่ทำ</button><button class="btn primary" data-do="decdo">ทำตามสัญญาณ</button></div>
+    <div class="small" style="text-align:center;margin-top:8px">กดแล้วแอปจะจดไว้ และดูผลย้อนหลังได้ในหน้าผลงาน · ปิดไว้ก่อนได้ เรื่องนี้จะยังอยู่ในการ์ด 3 วัน</div>`);
+}
+function recordDecision(act){
+  const e=DEC_EV; if(!e) return; const checks=DEC_CHECK.filter((_,i)=>$("dc"+i)&&$("dc"+i).checked).length;
+  decisions().unshift({id:uid(),at:isoToday(),key:evKey(e),k:e.k,a:e.a||"",t:e.t,dir:evDir(e),act,checks,why:($("decWhy").value||"").trim().slice(0,120),px:symPrice(e.a)});
+  if(decisions().length>300) decisions().length=300;
+  DEC_EV=null; save(); closeSheet(); refresh(); toast(act==="do"?"จดแล้ว: ทำตามสัญญาณ · อย่าลืมอัปเดตยอดเมื่อซื้อขายจริง":"จดแล้ว: ไม่ทำ");
+}
+/* ผลย้อนหลัง: ราคาไปทางเดียวกับสัญญาณไหม (นับเฉพาะที่ผ่านไป ≥7 วัน และมีราคา) */
+function decOutcome(x){ const now=symPrice(x.a); if(!x.px||!now||!x.dir) return null; const age=(Date.parse(isoToday())-Date.parse(x.at))/864e5; return {mv:x.dir*(now-x.px)/x.px*100,age}; }
+function decisionReview(){
+  const D=decisions(); if(!D.length) return `<div class="shead" style="margin-top:18px"><b>สมุดการตัดสินใจ</b></div><div class="card" style="cursor:default"><div class="small">ยังไม่มีบันทึก · แตะสัญญาณในการ์ด "วันนี้ต้องทำอะไร" แล้วกด ทำ/ไม่ทำ แอปจะจดและสรุปผลให้ที่นี่</div></div>`;
+  const grp=act=>{ const x=D.filter(d=>d.act===act).map(decOutcome).filter(o=>o&&o.age>=7); return {n:D.filter(d=>d.act===act).length,m:x.length,avg:x.length?x.reduce((t,o)=>t+o.mv,0)/x.length:0,right:x.filter(o=>o.mv>0).length}; };
+  const a=grp("do"), b=grp("skip"), full=D.filter(d=>d.checks===3).length;
+  const pc=v=>`${v>=0?"+":"−"}${fmt(Math.abs(v),1)}%`;
+  let h=`<div class="shead" style="margin-top:18px"><b>สมุดการตัดสินใจ</b></div><div class="card" style="cursor:default">
+    <div class="m2" style="margin-top:0"><div><div class="k">ทำตามสัญญาณ ${a.n} ครั้ง</div><div class="v ${a.m?cls(a.avg):""}">${a.m?pc(a.avg):"–"}</div><div class="k">${a.m?`ราคาไปทางสัญญาณ ${a.right}/${a.m}`:"รอครบ 7 วัน"}</div></div>
+      <div><div class="k">ไม่ทำ ${b.n} ครั้ง</div><div class="v ${b.m?cls(b.avg):""}">${b.m?pc(b.avg):"–"}</div><div class="k">${b.m?`สัญญาณถูก ${b.right}/${b.m} (ที่ไม่ได้ทำ)`:"รอครบ 7 วัน"}</div></div></div>
+    <div class="small" style="margin-top:8px;line-height:1.6">ตัวเลข = ราคาเคลื่อนไปทางที่สัญญาณบอกเฉลี่ยเท่าไร นับจากวันที่ตัดสินใจ (บวก = สัญญาณถูกทาง) · ฝั่ง "ไม่ทำ" ถ้าเป็นบวก แปลว่าการไม่ทำตามพลาดไป · เช็กครบ 3 ข้อ ${full}/${D.length} ครั้ง</div></div>`;
+  h+=`<div class="list">`+D.slice(0,8).map(d=>{ const o=decOutcome(d);
+    return `<div class="line full" style="cursor:default"><div class="row"><span>${esc(thDate(d.at))} · ${esc(d.a||d.t)}</span><span class="tag">${d.act==="do"?"ทำ":"ไม่ทำ"}</span></div>
+      <div class="meta"><span>${esc(d.dir>0?"สัญญาณเข้า":d.dir<0?"สัญญาณออก":"ข้อมูลประกอบ")} · เช็ก ${d.checks}/3${d.why?` · ${esc(d.why)}`:""}</span><span class="${o?cls(o.mv):""}">${o?pc(o.mv):""}</span></div></div>`; }).join("")+`</div>`;
+  return h+`<div class="small" style="margin-top:6px">ราคาจากข้อมูลบอทรายวัน · ต้องมีอย่างน้อย 10–20 ครั้งก่อนสรุปว่าแบบไหนได้ผล</div>`;
 }
 function todoCard(){
   const it=todoItems(), up=((MK&&MK.board&&MK.board.upcoming)||[]).filter(u=>{ const d=(Date.parse(u.d)-Date.parse(isoToday()))/864e5; return d>=0&&d<=2; });
@@ -1314,6 +1375,7 @@ function perfDetail(){
         <div class="meta"><span class="money">ใส่เอง ${a?"+฿"+fmt(a):"–"}</span><span class="money ${cls(k)}">ตลาด ${k>=0?"+":"−"}฿${fmt(Math.abs(k))}${s[1]?` (${sign(k)}${fmt(k/s[1]*100,1)}%)`:""}</span></div></div>`; }).join("")+`</div>`;
     h+=`<div class="small" style="margin-top:6px;line-height:1.6">นับเฉพาะทอง/BTC/หุ้นปันผล/เงินสำรอง (ตัวเดียวกับกราฟหน้าวันนี้) · "ใส่เอง" = ยอดที่บันทึกใน DCA เท่านั้น ถ้าโอนเงินเข้า/ถอนออกโดยไม่บันทึก ตัวเลข "ตลาดให้" จะคลาดเคลื่อน</div>`;
   }
+  h+=decisionReview();
   // C) วินัย Spec
   const J=(S.layers&&S.layers.spec&&S.layers.spec.journal)||[];
   if(J.length){
@@ -1364,6 +1426,7 @@ function todayAction(a){
   if(a==="horotab"){ closeSheet(); showTab("horo"); return; }
   if(a==="trade") return openPanel("คำนวณขนาดเทรด",tradeCalcHTML());
   if(a==="perf") return openPanel("ผลงานพอร์ต",perfDetail());
+  if(a==="decdo"||a==="decskip") return recordDecision(a==="decdo"?"do":"skip");
   if(a==="health") return openPanel("สุขภาพการเงิน",healthDetail());
   if(a==="cycle"){ closeSheet(); const c=cycleInfo(); if(c) curMonth=c.k; showTab("salary"); return; }
   if(!(MK&&MK.risk&&v.ready&&v.total>0)) return;
@@ -1372,7 +1435,7 @@ function todayAction(a){
   if(a==="vol") return openPanel("ปรับขนาดตามความผันผวน",volSizingSection(v));
 }
 document.addEventListener("click",ev=>{ const t=ev.target.closest("[data-do]"); if(!t||!(t.closest("#pageToday")||t.closest("#sheet")||t.closest("#planCmp")||t.closest("#riskBox")||t.closest("#ls_trend")||t.closest("#ls_spec"))) return;
-  ev.stopPropagation(); if(t.dataset.do==="layer") goLayer(t.dataset.l); else if(t.dataset.do==="bgo") boardGo(t.dataset.k); else todayAction(t.dataset.do); });
+  ev.stopPropagation(); if(t.dataset.do==="dec") decideSheet(t.dataset.ek); else if(t.dataset.do==="layer") goLayer(t.dataset.l); else if(t.dataset.do==="bgo") boardGo(t.dataset.k); else todayAction(t.dataset.do); });
 const VS_CAT={gold:["gold"],stocks:Object.keys(GROUPS),btc:["btc"]};
 function volSizingSection(v){
   const vs=volScale(); if(!vs) return "";
