@@ -157,6 +157,29 @@ html{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-t
 .slc{display:flex;align-items:center;gap:8px;font-weight:600}
 .fabs{display:flex;gap:8px}.fabs .fab{flex:1}
 .fab2{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:0 16px;font:inherit;font-weight:600;font-size:15px;margin:4px 0 2px;cursor:pointer}
+/* ขัดเกลา v2026.12.09-3: แตะง่าย · กดแล้วยุบตัว · สลับแท็บนุ่ม · ปุ่มลอยหน้าเงินเดือน · พับคำอธิบาย */
+.chk{position:relative}.chk::after{content:"";position:absolute;inset:-9px}
+.shead a{padding:11px 0 11px 14px;margin:-11px 0}
+button.hlink{padding:14px 0 6px}
+.fhead[data-fold]{min-height:40px;align-items:center}
+[data-s="trackx"]{padding:11px 14px!important}
+:is(button,.card[data-edit],.line[data-s],.line[data-act],[data-do],.lhead,.stats>div,.todo-i){transition:transform .14s cubic-bezier(.2,.8,.2,1),background-color .14s}
+:is(button,.line[data-s],.line[data-act]):active{transform:scale(.97)}
+:is([data-do]:not(button),.card[data-edit],.lhead):active{transform:scale(.985)}
+.tabs button:active,.shx:active,.sheet-bg :is(input,select){transform:none}
+.pg-in{animation:pgIn .2s ease}
+@keyframes pgIn{from{opacity:.35;transform:translateY(6px)}}
+.qfab{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 74px);z-index:8;display:flex;gap:8px;animation:pgIn .18s ease}
+.qfab[hidden]{display:none}
+.qfab button{border:0;border-radius:999px;height:48px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.qf1{background:var(--accent);color:var(--on-accent);padding:0 20px;font-size:15px}
+.qf2{width:48px;background:var(--card);color:var(--text);border:1px solid var(--line)!important;display:grid;place-items:center}
+details.rinfo{margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.6}
+details.rinfo summary{cursor:pointer;color:var(--muted);list-style:none;padding:6px 0;font-size:12.5px}
+details.rinfo summary::-webkit-details-marker{display:none}
+details.rinfo summary::after{content:" ›";}
+details.rinfo[open] summary::after{content:" ⌄"}
+footer details.rinfo{margin:0 0 6px}footer details.rinfo summary{text-align:center}
 .fab{width:100%;background:var(--accent);color:var(--on-accent);border:0;border-radius:14px;padding:14px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;margin:4px 0 2px}
 .addline{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;padding:12px 0;width:100%;text-align:left;cursor:pointer}
 .progress div.over{background:var(--down)}
@@ -454,17 +477,18 @@ body.locked{overflow:hidden}
   <div id="jars"></div>
   <button class="add" id="addJar">+ เพิ่มโหล</button></details>
 
-  <footer>
+  <footer><details class="rinfo"><summary>ที่มาของข้อมูล</summary>
     BTC และทองคำอัปเดตสดจาก Binance (ทองใช้ราคา PAXG ซึ่งอิงทองตลาดโลก)<br>
     ราคาทองบาทละ = คำนวณจากทองโลก × อัตราแลกเปลี่ยน (96.5%) ± ส่วนต่างที่ตั้งเอง<br>
     ราคาหุ้นไทย/ผลคัดหุ้น/สัญญาณ มาจากบอท Market Insight ทุกเช้า (ข้อมูลตลาดสาธารณะ)<br>
     ข้อมูลพอร์ตเก็บไว้ในเครื่องนี้เท่านั้น · สำรองเป็นไฟล์ได้ที่ ⚙︎ → สำรอง / กู้คืนข้อมูล<br>
-    <span id="appVer"></span>
+    </details><span id="appVer"></span>
   </footer>
 </div>
 <div id="pageToday" hidden></div>
 <div id="pageBoard" hidden></div>
 <div id="pageSalary" hidden></div>
+<div class="qfab" id="qfab" hidden><button class="qf1" data-q="addExp">+ รายจ่าย</button><button class="qf2" data-q="slip" aria-label="จากสลิป">🧾</button></div>
 <div id="pagePlan" hidden></div>
 <div id="pageHoro" hidden></div>
 </div>
@@ -564,7 +588,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.09-2";
+const APP_VERSION = "2026.12.09-3";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -722,7 +746,7 @@ function render(){
   setHTML("planCmp",planCmpHTML()); setHTML("riskBox",riskBoxHTML());
   Object.keys(LAYER_META).forEach(k=>{ const id="lv"+k[0].toUpperCase()+k.slice(1), pc=LV.sum?LV[k]/LV.sum*100:0;
     $(id).innerHTML=`฿${fmt(LV[k])}<span>${fmt(pc,0)}% · เป้า ${fmt(+S.layers.target[k]||0,0)}%</span>`;
-    $("ls_"+k).classList.toggle("closed",!!S.lclosed[k]); });
+    $("ls_"+k).classList.toggle("closed",layerClosed(k)); });
   // Totals
   const parts=[
     ["Store",storeVal,"--l-store"],["กบข.",+S.gpf.balance,"--c-gpf"],["Invest",L.invest,"--l-invest"],["เขียวแดง",L.trend,"--l-trend"],
@@ -730,6 +754,7 @@ function render(){
   ];
   const total=parts.reduce((a,p)=>a+p[1],0);
   setText("total","฿"+fmt(total));
+  TOT={total,ready:LV.ready,gpf:+S.gpf.balance,jars:jarTotal}; recordHistAll();
   const btcOk=!!btcThb, goldOk=!!gpb;
   const invCost=(btcOk?+S.btc.cost:0)+(goldOk?+S.gold.cost:0)+stockCost+L.investCost;
   const invVal = (btcOk&&S.btc.cost?btcVal:0)+(goldOk&&S.gold.cost?goldVal:0)+(stockCost?stockVal:0)+(L.investCost?L.invest:0);
@@ -748,10 +773,12 @@ let LV=null;
 function fold(){ return S.fold||(S.fold={}); }
 document.addEventListener("click",e=>{ const h=e.target.closest("#pagePort [data-fold]"); if(!h) return;
   const k=h.dataset.fold, f=fold(); f[k]=!f[k]; save(); h.closest(".fold").classList.toggle("open",f[k]); });
+/* ชั้นที่ยังไม่ใส่ทุน (เขียวแดง/Spec) ยุบไว้ก่อน จนกว่าผู้ใช้จะเปิดเอง */
+function layerClosed(k){ if(S.lclosed[k]!=null) return !!S.lclosed[k]; return (k==="trend"||k==="spec")&&!!LV&&!(LV[k+"Cap"]>0||LV[k]>0); }
 function goLayer(k){ closeSheet(); S.lclosed[k]=false; save(); showTab("port");
   setTimeout(()=>{ const e=$("ls_"+k); if(e){ e.classList.remove("closed"); e.scrollIntoView({behavior:"smooth",block:"start"}); } },60); }
 document.addEventListener("click",e=>{ const h=e.target.closest(".lsec .lhead"); if(!h) return;
-  const k=h.dataset.layer; S.lclosed[k]=!S.lclosed[k]; save(); $("ls_"+k).classList.toggle("closed",S.lclosed[k]); });
+  const k=h.dataset.layer; S.lclosed[k]=!layerClosed(k); save(); $("ls_"+k).classList.toggle("closed",S.lclosed[k]); });
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
 
@@ -804,7 +831,7 @@ function renderLayers(rate){
       <div style="min-width:0">${esc(x.name)}<div class="small" style="font-weight:400">${a?`W${ZE[a.cdc_w]||"⚪"} D${ZE[a.cdc_d]||"⚪"}${a.cdc_d_chg?"⚡":""} ${esc(a.trend||"")} · ${a.chg_1d>0?"+":""}${fmt(a.chg_1d,2)}%`:"ไม่มีสัญญาณจากบอท"}</div></div></div>
       <div class="val"><div class="money price">฿${fmt(+x.value||0)}</div><div class="small">${+x.capital?`ทุน <span class="money">฿${fmt(x.capital)}</span> `:""}${plTxt(+x.capital,+x.value)}</div></div></div></div>`; });
   h+=`<div class="card" style="cursor:default"><div class="row"><span class="small">รวมทุนเขียวแดง</span><span><span class="money">฿${fmt(tv)}</span> <span class="small">/ ทุน <span class="money">฿${fmt(tc)}</span></span> ${plTxt(tc,tv)}</span></div>${capNote(tc,tv)}
-    <div class="small" style="margin-top:6px;line-height:1.6">กติกา (RULES.md): ใช้ D · เขียว = EMA12 เหนือ EMA26 (CDC 🟢/🟡) ได้ช่องละ ¼ ของทุนเขียวแดง · แดง (🔴/🔵) ออกที่เปิดวันถัดไป · ไม่ตั้ง TP ถือจนแดง · SL ใต้จุดต่ำสุด 10 แท่งก่อนเข้า · ไม่ Short</div></div>`+trendBasketCard(tc);
+    <details class="rinfo"><summary>อ่านกติกาเขียวแดง</summary>กติกา (RULES.md): ใช้ D · เขียว = EMA12 เหนือ EMA26 (CDC 🟢/🟡) ได้ช่องละ ¼ ของทุนเขียวแดง · แดง (🔴/🔵) ออกที่เปิดวันถัดไป · ไม่ตั้ง TP ถือจนแดง · SL ใต้จุดต่ำสุด 10 แท่งก่อนเข้า · ไม่ Short</details></div>`+trendBasketCard(tc);
   tb.innerHTML=h; setText("lvTrend","฿"+fmt(tv));
   // Spec
   const sp=Ls.spec, st=journalStats(sp.journal), su=specThb(sp,rate);
@@ -829,7 +856,7 @@ function investRuleCard(){
   return `<div class="card" style="cursor:default"><div class="small" style="margin-bottom:4px"><b>กติกา Invest</b> · เขียวถือ แดงออกพักเงินสด · แบ่งเท่ากันต่อสินทรัพย์</div>
     ${ruleRow("ทองคำ",g&&g.cdc_w,"W")}${ruleRow("Bitcoin",b&&b.cdc_d,"D")}
     <div class="row" style="padding:4px 0"><span>S&P500</span><span class="small">ถือเฉยๆ (กรองสีไม่ช่วย)</span></div>
-    <div class="small" style="margin-top:4px;line-height:1.6">หุ้นเติบโต: ออกเมื่อ W แดง กลับเข้าเมื่อ W เขียว (แบบ B) · W ของสัปดาห์นี้ยังไม่ปิด ตัดสินหลังปิดวันศุกร์</div></div>`;
+    <details class="rinfo"><summary>อ่านกติกาหุ้นเติบโต</summary>หุ้นเติบโต: ออกเมื่อ W แดง กลับเข้าเมื่อ W เขียว (แบบ B) · W ของสัปดาห์นี้ยังไม่ปิด ตัดสินหลังปิดวันศุกร์</details></div>`;
 }
 function trendBasketCard(cap){
   const T=MK&&MK.trend_assets; if(!T) return "";
@@ -1127,7 +1154,7 @@ function backupAction(a){
 /* ---------- ซิงก์ข้ามเครื่อง: เข้ารหัสในเครื่อง (AES-GCM, กุญแจจากรหัสผ่าน) แล้วเก็บไฟล์ใน GitHub repo ส่วนตัว ---------- */
 const SYKEY="myPortfolio.sync", SY_FILE="myport-data.enc.json", SY_ITER=310000, SY_AUTO_MS=6*36e5;
 /* ค่าเฉพาะเครื่อง (ไม่ซิงก์) · ค่าที่แอปจดเอง (ซิงก์แต่รวมกันอัตโนมัติ ไม่นับเป็น "แก้ข้อมูล") */
-const SY_SKIP=["tab","hidden","planFrom","fold","lclosed","boardFilter","horoYear","seenToday"], SY_AUTO=["hist","boardSeen","bench"];
+const SY_SKIP=["tab","hidden","planFrom","fold","lclosed","boardFilter","horoYear","seenToday"], SY_AUTO=["hist","histAll","boardSeen","bench"];
 let SY_BUSY=false, SY_T=null, SY_CONFLICT=null;
 function syCfg(){ try{ return JSON.parse(localStorage.getItem(SYKEY))||null; }catch(e){ return null; } }
 function syPut(c){ try{ c?localStorage.setItem(SYKEY,JSON.stringify(c)):localStorage.removeItem(SYKEY); }catch(e){} }
@@ -1137,7 +1164,7 @@ const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function syHash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36)+":"+s.length; }
 function syBody(d){ const o={}; Object.keys(d).forEach(k=>{ if(!SY_SKIP.includes(k)) o[k]=d[k]; }); return JSON.stringify(o); }
 function syCore(d){ const o={}; Object.keys(d).forEach(k=>{ if(!SY_SKIP.includes(k)&&!SY_AUTO.includes(k)&&k!=="basket4") o[k]=d[k]; }); return syHash(JSON.stringify(o)); }
-function syMergeAuto(dst,a,b){ dst.hist=Object.assign({},a.hist||{},b.hist||{}); dst.bench=Object.assign({},a.bench||{},b.bench||{}); dst.boardSeen=[...new Set([...(b.boardSeen||[]),...(a.boardSeen||[])])].slice(0,200); return dst; }
+function syMergeAuto(dst,a,b){ dst.hist=Object.assign({},a.hist||{},b.hist||{}); dst.histAll=Object.assign({},a.histAll||{},b.histAll||{}); dst.bench=Object.assign({},a.bench||{},b.bench||{}); dst.boardSeen=[...new Set([...(b.boardSeen||[]),...(a.boardSeen||[])])].slice(0,200); return dst; }
 async function syDerive(pass,salt){
   const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
   const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:SY_ITER,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
@@ -1515,6 +1542,15 @@ function riskOf(w){
 function stackBar(obj){ return `<div class="alloc" style="margin:6px 0 2px">${RC_CATS.filter(c=>obj[c]>0.003).map(c=>`<div style="width:${obj[c]*100}%;background:var(${RC_COLOR[c]})"></div>`).join("")}</div>`; }
 /* ประวัติมูลค่าพอร์ตรายวัน (เก็บในเครื่องนี้เท่านั้น) ใช้วาดกราฟเส้น */
 let histSaved=0;
+/* ยอดรวมทั้งหมด (ตัวเลขเดียวกับหัวหน้าพอร์ต) จดรายวันไว้ใน S.histAll สำหรับกราฟหน้าวันนี้
+   ครั้งแรก: เติมย้อนหลังจาก S.hist (พอร์ตลงทุนเอง) + ส่วนที่เหลือ ณ วันนี้ ให้กราฟต่อเนื่อง · S.hist ยังใช้คิดผลตอบแทนเหมือนเดิม */
+let TOT=null;
+function recordHistAll(){
+  if(!TOT||!TOT.ready||!(TOT.total>0)) return; const d=isoToday(), val=Math.round(TOT.total);
+  if(!S.histAll){ S.histAll={}; const v=catValues(); if(v.ready){ const off=val-Math.round(v.total); Object.entries(S.hist||{}).forEach(([k,x])=>{ if(k<d) S.histAll[k]=x+off; }); } }
+  if(S.histAll[d]===val) return; S.histAll[d]=val;
+  const ks=Object.keys(S.histAll).sort(); if(ks.length>400) ks.slice(0,ks.length-400).forEach(k=>delete S.histAll[k]);
+}
 function recordHist(v){
   if(!v.ready||!(v.total>0)) return;
   try{ recordBench(); }catch(e){}
@@ -1531,19 +1567,22 @@ function sparkSVG(pts){
     <circle cx="${X(pts.length-1)}" cy="${Y(vs.at(-1))}" r="6" fill="var(--card)" stroke="${c}" stroke-width="3"/>
     <text x="0" y="${h+18}" font-size="12" fill="var(--muted)">${esc(thDate(pts[0][0]))}</text><text x="${w}" y="${h+18}" font-size="12" fill="var(--muted)" text-anchor="end">วันนี้</text></svg>`;
 }
+function todayQuick(){ const tx=trackExp();
+  return `<div class="qrow" id="todayQuick">${tx?'<button data-do="imexp">🧾 บันทึกรายจ่าย</button>':'<button data-do="imp">📷 อัปเดตหุ้น</button>'}<button data-do="imtr">🔁 ซื้อ/ขาย</button><button data-do="imbal">💰 อัปเดตยอดเงิน</button></div>`; }
 function renderToday(){
-  const el=$("pageToday"), T=MK&&MK.today, v=catValues(); let h="";
-  // 1) ยอดพอร์ต + กราฟ
-  const pts=Object.entries(S.hist||{}).sort((a,b)=>a[0]<b[0]?-1:1).slice(-90);
+  const el=$("pageToday"), T=MK&&MK.today, v=Object.assign({},catValues(),TOT?{total:TOT.total,ready:TOT.ready}:{}); let h="";
+  // 1) ยอดรวมทั้งหมด (ตัวเลขเดียวกับหน้าพอร์ต) + กราฟ
+  const pts=Object.entries(S.histAll||{}).sort((a,b)=>a[0]<b[0]?-1:1).slice(-90);
   const first=pts.length?pts[0][1]:0, d=v.total-first;
   const prevPt=pts.filter(p=>p[0]<isoToday()).pop(), dd=prevPt?v.total-prevPt[1]:null, ddp=prevPt&&prevPt[1]?dd/prevPt[1]*100:0;
-  h+=`<section class="hero" style="text-align:center"><div class="lbl">พอร์ตที่บริหารเอง (ไม่รวม กบข./เงินในโหล)</div>
+  h+=`<section class="hero" style="text-align:center"><div class="lbl">มูลค่าสินทรัพย์รวม</div>
     <div class="total money price">${v.ready?"฿"+fmt(v.total):"รอราคา…"}</div>
     ${v.ready&&pts.length>1?(dd!=null?`<span class="chip money ${dd>=0?"up":"down"}">วันนี้ ${dd>=0?"+":"−"}฿${fmt(Math.abs(dd))} (${dd>=0?"+":"−"}${fmt(Math.abs(ddp),2)}%)</span>
       <div class="small money" style="margin-top:6px">ตั้งแต่ ${esc(thDate(pts[0][0]))} <span class="${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))}</span></div>`
       :`<span class="chip money ${d>=0?"up":"down"}">${d>=0?"+":"−"}฿${fmt(Math.abs(d))} ตั้งแต่ ${esc(thDate(pts[0][0]))}</span>`)+sparkSVG(pts)
-      :`<div class="small" style="margin-top:6px">กราฟมูลค่าจะเริ่มแสดงเมื่อมีข้อมูล 2 วันขึ้นไป (แอปจดให้ทุกวันที่เปิด)</div>`}<button class="hlink" data-do="perf">ผลงานจริง · เงินใส่เอง vs ตลาด · สมุดการตัดสินใจ ›</button></section>`;
+      :`<div class="small" style="margin-top:6px">กราฟมูลค่าจะเริ่มแสดงเมื่อมีข้อมูล 2 วันขึ้นไป (แอปจดให้ทุกวันที่เปิด)</div>`}<button class="hlink" data-do="perf">ผลงานพอร์ตลงทุนเอง · เทียบตลาด ›</button></section>`;
   h=staleBanner()+todoCard()+h;
+  h+=todayQuick();
   h+=horoStrip();   // ดวงวันนี้ (แสดงเมื่อนำเข้าดวงแล้ว)
   // 2) การ์ด 4 พอร์ต (แตะ = ไปหน้าพอร์ตที่ชั้นนั้น)
   if(LV){ const tg=S.layers.target, pc=k=>LV.sum?LV[k]/LV.sum*100:0, st=LV.specStats||{n:0}, ts=Object.keys(LAYER_META).reduce((t,k)=>t+(+tg[k]||0),0)||1, tp=k=>(+tg[k]||0)*100/ts;
@@ -1782,7 +1821,7 @@ function planCmpHTML(){
   const tg=S.layers.target, ts=Object.keys(LAYER_META).reduce((t,k)=>t+(+tg[k]||0),0)||1;
   const bar=f=>`<div class="stack">`+Object.entries(LAYER_META).map(([k,[,,c]])=>{ const w=f(k); return w>0?`<div style="width:${w}%;background:var(${c})"></div>`:""; }).join("")+`</div>`;
   const big=Object.keys(LAYER_META).map(k=>[k,LV[k]/LV.sum*100-(+tg[k]||0)*100/ts]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];
-  return `<div class="card pcmp fold${fold().plan?" open":""}" style="cursor:default"><div class="row fhead" data-fold="plan"><b style="font-size:15px">เทียบแผน 4 ชั้น</b><span class="small">ไม่รวมเงินสำรอง/โหล · Store รวม กบข.<i class="chev">⌄</i></span></div><div class="fb">
+  return `<div class="card pcmp fold${fold().plan?" open":""}" style="cursor:default"><div class="row fhead" data-fold="plan"><b style="font-size:15px;white-space:nowrap">เทียบแผน 4 ชั้น</b><span class="small" style="white-space:nowrap">ห่างสุด ${LAYER_META[big[0]][1]} ${big[1]>=0?"+":"−"}${fmt(Math.abs(big[1]),0)}%<i class="chev">⌄</i></span></div><div class="fb"><div class="small" style="margin-top:6px">ไม่รวมเงินสำรอง/โหล · Store รวม กบข.</div>
     <div class="row" style="gap:10px;margin-top:10px"><span class="k">ตอนนี้</span><div style="flex:1">${bar(k=>LV[k]/LV.sum*100)}</div></div>
     <div class="row" style="gap:10px;margin-top:8px"><span class="k">เป้า</span><div style="flex:1">${bar(k=>(+tg[k]||0)*100/ts)}</div></div>
     <div class="legend" style="margin-top:10px">${Object.entries(LAYER_META).map(([k,[ic,nm,c]])=>`<span><i style="background:var(${c})"></i>${nm} ${fmt(LV[k]/LV.sum*100,0)}/${fmt((+tg[k]||0)*100/ts,0)}</span>`).join("")}</div>
@@ -2193,6 +2232,7 @@ function imAction(a){
   if(a==="imsave") return impSave();
   if(a==="imbal") return balSheet();
   if(a==="imslipsave") return slipSave();
+  if(a==="imexp"){ const o=curMonth; curMonth=isoToday().slice(0,7); expenseSheet(getMonth(curMonth),{}); curMonth=o; return; }
 }
 
 function todayAction(a){
@@ -2862,6 +2902,11 @@ function taxAction(a){
   if(a==="taxskip"){ const c=taxCfg(TX_Y); c.skip=!c.skip; save(); refresh(); return taxPanel(TX_Y); }
 }
 
+let QF_IO=null;
+function qfabWatch(){ const f=$("qfab"), b=$("pageSalary").querySelector(".fabs"); if(QF_IO) QF_IO.disconnect(); f.hidden=true;
+  if(!b||S.tab!=="salary"||!("IntersectionObserver" in window)) return;
+  QF_IO=new IntersectionObserver(es=>{ f.hidden=S.tab!=="salary"||es[0].isIntersecting; },{rootMargin:"0px 0px -70px 0px"}); QF_IO.observe(b); }
+$("qfab").addEventListener("click",e=>{ const q=e.target.closest("[data-q]"); if(!q) return; const b=$("pageSalary").querySelector(`[data-s="${q.dataset.q}"]`); if(b) b.click(); });
 $("pageSalary").addEventListener("click",ev=>{
   const t=ev.target.closest("[data-s]"); if(!t) return;
   const [a,id]=t.dataset.s.split(":"), m=getMonth(curMonth);
@@ -3185,7 +3230,7 @@ document.addEventListener("click",ev=>{
   const g=ev.target.closest("#pageBoard [data-bgo]"); if(g) boardGo(g.dataset.bgo);
 });
 
-function refresh(){ ensure(); render(); if(S.tab==="salary") renderSalary(); if(S.tab==="plan") renderPlan(); if(S.tab==="today") renderToday(); if(S.tab==="horo") renderHoro(); if(S.tab==="board") renderBoard(); updateBoardBadge(); }
+function refresh(){ ensure(); render(); if(S.tab==="salary"){ renderSalary(); qfabWatch(); } if(S.tab==="plan") renderPlan(); if(S.tab==="today") renderToday(); if(S.tab==="horo") renderHoro(); if(S.tab==="board") renderBoard(); updateBoardBadge(); }
 function showTab(t){
   if(t==="plan"&&S.tab!=="plan") S.planFrom=S.tab;   /* ปุ่มกลับของหน้าแผน */
   if(S.tab==="board"&&t!=="board") markBoardSeen();   /* ออกจากหน้าสัญญาณ = อ่านแล้ว */
@@ -3200,9 +3245,15 @@ function showTab(t){
   if(t==="board") renderBoard();
   if(t==="board"||t==="horo"){ const pg=$(t==="board"?"pageBoard":"pageHoro"); pg.insertAdjacentHTML("afterbegin",`<button class="back" data-go="today">‹ กลับหน้าวันนี้</button>`); }
   updateBoardBadge();
-  window.scrollTo(0,0);
+  if(t==="salary") qfabWatch(); else { $("qfab").hidden=true; if(QF_IO) QF_IO.disconnect(); }
+  const pg=$({port:"pagePort",salary:"pageSalary",plan:"pagePlan",today:"pageToday",horo:"pageHoro",board:"pageBoard"}[t]);
+  if(pg){ pg.classList.remove("pg-in"); void pg.offsetWidth; pg.classList.add("pg-in"); }
+  window.scrollTo(0,TAB_Y[t]||0);
 }
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+/* จำตำแหน่งที่เลื่อนไว้ของแต่ละแท็บ · แตะแท็บเดิมซ้ำ = เลื่อนกลับบนสุด */
+const TAB_Y={};
+document.addEventListener("touchstart",()=>{},{passive:true});   /* iOS: ให้ปุ่มยุบตัวตอนแตะ (:active) */
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{ const t=b.dataset.tab; if(S.tab===t){ window.scrollTo({top:0,behavior:"smooth"}); TAB_Y[t]=0; return; } TAB_Y[S.tab]=window.scrollY; showTab(t); });
 document.addEventListener("click",e=>{ const g=e.target.closest("[data-go]"); if(g){ closeSheet(); showTab(g.dataset.go); } });
 
 /* ---------- start ---------- */
