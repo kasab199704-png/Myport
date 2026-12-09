@@ -114,6 +114,33 @@ h2{font-size:14px;color:var(--muted);font-weight:500;margin:22px 4px 8px}
 .line.full{display:block}
 .chk{width:28px;height:28px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;flex:none;font-size:15px;font-weight:700;color:transparent}
 .chk.on{background:var(--up);border-color:var(--up);color:#06281a}
+.qrow{display:flex;gap:8px;margin:10px 0 2px}
+.qrow button{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:11px 4px 10px;font:inherit;font-size:12.5px;cursor:pointer;box-shadow:var(--shadow)}
+.qrow button:active{background:var(--card2)}
+.trprev{background:var(--card2);border-radius:12px;padding:10px 12px;margin:2px 0 12px;font-size:14px;line-height:1.65}
+.imbusy{text-align:center;padding:26px 8px 10px}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 12px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.imnote{background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.6}
+.imt{margin-top:12px}
+.imh,.imr{display:grid;grid-template-columns:1fr 92px 92px;gap:8px;align-items:center}
+.imh{font-size:12px;color:var(--muted);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.imh span:not(:first-child){text-align:right}
+.imr{padding:8px 0;border-bottom:1px solid var(--line)}
+.imn{min-width:0}.imn b{display:block}.imn .small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imr input,.imr select,.slr input,.slr select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 9px;font:inherit;font-size:16px}
+.imr input{text-align:right}
+.imr select{font-size:13px;padding:5px 6px;margin-top:3px}
+.imr.chg input,.imr.new input{border-color:var(--accent)}
+.imr.miss{opacity:.55}
+.slr{background:var(--card2);border-radius:14px;padding:10px 12px;margin-top:10px;display:grid;gap:8px}
+.slr.off{opacity:.5}
+.slr input[type=checkbox]{width:20px;height:20px;padding:0;flex:none;accent-color:var(--accent)}
+.slr .row{display:flex;justify-content:space-between;align-items:center}
+.slg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.slc{display:flex;align-items:center;gap:8px;font-weight:600}
+.fabs{display:flex;gap:8px}.fabs .fab{flex:1}
+.fab2{flex:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:0 16px;font:inherit;font-weight:600;font-size:15px;margin:4px 0 2px;cursor:pointer}
 .fab{width:100%;background:var(--accent);color:var(--on-accent);border:0;border-radius:14px;padding:14px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;margin:4px 0 2px}
 .addline{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;padding:12px 0;width:100%;text-align:left;cursor:pointer}
 .progress div.over{background:var(--down)}
@@ -336,6 +363,7 @@ body.locked{overflow:hidden}
     <div class="legv fb" id="legendV"></div>
     <div class="status fb"><span class="dot" id="dot"></span><span id="statusText">กำลังเชื่อมต่อ…</span></div>
   </section>
+  <div class="qrow" id="portQuick"><button data-do="imtr">🔁 ซื้อ/ขาย</button><button data-do="imp">📷 อัปเดตหุ้น</button><button data-do="imbal">💰 อัปเดตยอดเงิน</button></div>
   <div id="planCmp"></div>
   <div id="riskBox"></div>
 
@@ -476,6 +504,9 @@ const EI = {
  "📅":'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
  "💡":'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
  "📌":'<path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/>',
+ "🔁":'<path d="M4 9h13l-3-3M20 15H7l3 3"/>',
+ "📷":'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ "🧾":'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
  "🔔":'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>',
  "❤":'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
  "🙏":'<path d="M12 3v8M9 6l-4 7v6h4l3-3 3 3h4v-6l-4-7"/>'};
@@ -517,7 +548,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.08-8";
+const APP_VERSION = "2026.12.09-1";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -1871,7 +1902,270 @@ function tradeCalcHTML(){
     <div class="small" style="margin-top:6px">แกว่งเฉลี่ยต่อวันตอนนี้: ทอง ~${g?fmt(g*100,1):"-"}% · BTC ~${b?fmt(b*100,1):"-"}% (Stop แคบกว่านี้มักโดนกวาดด้วยการแกว่งปกติ)</div>
     <div id="tzOut" style="margin-top:10px"></div>`;
 }
+/* ลดการพิมพ์เอง: ซื้อ/ขาย (แอปคิดต้นทุนเฉลี่ยให้) · อัปเดตหุ้นทั้งพอร์ตในจอเดียว + อ่านจากภาพหน้าจอโบรกเกอร์
+   · อัปเดตยอดเงินทุกบัญชีในจอเดียว · รายจ่ายจากสลิปโอนเงิน
+   อ่านภาพ (OCR) ด้วย tesseract ที่เก็บไว้ในโฟลเดอร์ ocr/ ของแอปเอง ทำงานในเครื่องนี้ ภาพไม่ถูกส่งออกไปที่ไหน */
+let OCR_W=null, OCR_T=0, OCR_P=null;
+const SIMD_T=new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]);
+function ocrScript(){ return window.Tesseract?Promise.resolve():new Promise((ok,no)=>{ const s=document.createElement("script"); s.src="ocr/tesseract.min.js"; s.onload=ok; s.onerror=()=>no(new Error("load")); document.head.appendChild(s); }); }
+function ocrWorker(){
+  clearTimeout(OCR_T); if(OCR_W) return OCR_W;
+  const base=new URL("ocr/",location.href).href; let simd=false; try{ simd=WebAssembly.validate(SIMD_T); }catch(e){}
+  OCR_W=ocrScript().then(()=>Tesseract.createWorker(["tha","eng"],1,{workerPath:base+"worker.min.js",
+    corePath:base+(simd?"tesseract-core-simd-lstm.wasm.js":"tesseract-core-lstm.wasm.js"),langPath:base.replace(/\/$/,""),gzip:true,
+    logger:m=>OCR_P&&OCR_P(m)}));
+  OCR_W.catch(()=>{ OCR_W=null; });
+  return OCR_W;
+}
+async function ocrRead(files,step){
+  try{ const w=await ocrWorker(), out=[];
+    for(let i=0;i<files.length;i++){ step&&step(i,files.length); out.push(((await w.recognize(files[i])).data.text)||""); }
+    return out;
+  } finally { OCR_P=null; clearTimeout(OCR_T); OCR_T=setTimeout(()=>{ const w=OCR_W; OCR_W=null; if(w) w.then(x=>x.terminate()).catch(()=>{}); },90000); }
+}
+function pickImages(){ return new Promise(ok=>{ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.multiple=true;
+  i.style.display="none"; document.body.appendChild(i);
+  i.onchange=()=>{ ok([...(i.files||[])]); i.remove(); }; i.click(); }); }
+function ocrBusy(title,sub){ openPanel(title,`<div class="imbusy"><div class="spin"></div><div id="imMsg">${esc(sub)}</div>
+  <div class="small" style="margin-top:6px">ครั้งแรกต้องโหลดตัวอ่านภาพประมาณ 8 MB · ภาพถูกอ่านในเครื่องนี้เท่านั้น</div></div>`); }
+function ocrMsg(t){ const e=$("imMsg"); if(e) e.textContent=t; }
+/* ข้อความจาก OCR → บรรทัดที่สะอาด (สระอำที่ OCR แยกเป็นนิคหิต+อา, ขีดแบบต่าง ๆ) */
+function ocrLines(t){ return String(t||"").replace(/ํา/g,"ำ").replace(/[‐-―−]/g,"-").split(/\n/).map(s=>s.trim()).filter(Boolean); }
+/* ตัวเลขหนึ่งคำ: "1,500" "33.25" "10-80"(=10.80 จุดหาย) "+2.26%" */
+function ocrNum(tok){ let t=String(tok).replace(/[฿$,()]/g,"").replace(/^(\d+)-(\d{2})$/,"$1.$2");
+  const m=t.match(/^([+-]?)(\d+(?:\.\d+)?)(%?)$/); if(!m) return null;
+  return {v:+m[2],dec:m[2].includes("."),pct:!!m[3],sign:!!m[1]}; }
+const IM_STOP=new Set(["SET","THB","USD","TOTAL","CASH","PORT","SYMBOL","AVG","COST","MARKET","ACTUAL","VOL","AMOUNT","VALUE","NAV","ACCOUNT","BUY","SELL","ALL","MAI","PL","UPL","LIMIT","EQUITY","ORDER","DEAL","STOCK","STOCKS","QTY","PRICE","LAST","CHG","TH","US","TODAY"]);
+function imSym(tok,known){ const t=String(tok||"").replace(/[^A-Z0-9&.\-]/g,"").replace(/\.BK$/,"").replace(/[.\-]+$/,"");
+  if(!/^[A-Z][A-Z0-9&]{1,9}(-[A-Z]{1,2})?$/.test(t)||IM_STOP.has(t)) return "";
+  return known&&known.size&&!known.has(t)&&!/^[A-Z]{2,6}$/.test(t)?"":t; }
+/* หน้าพอร์ตในแอปโบรกเกอร์ → [{sym,shares,cost,mkt}] รองรับทั้งแบบตาราง (ชื่อหุ้น ตามด้วยตัวเลขในบรรทัดเดียว)
+   และแบบการ์ด (ชื่อหุ้น แล้วมีบรรทัด "จำนวนหุ้น / ราคาเฉลี่ย / ราคาตลาด") ผลลัพธ์ต้องให้ผู้ใช้ตรวจก่อนบันทึกเสมอ */
+function parsePort(text,known,ref){
+  const out=[], seen=new Set(); let cur=null;
+  const role=lab=>/มูลค่า|value|amount|รวม|total|กำไร|ขาดทุน|p\/?l|unreal|%|เปลี่ยน|chg/i.test(lab)?"x":
+    /จ.?.?นวน|หุ้น|vol|actual|avail|qty|unit|share/i.test(lab)?"sh":/เฉลี่ย|avg|average|ทุน|cost/i.test(lab)?"avg":/ตลาด|market|mkt|last|ล่าสุด|price/i.test(lab)?"mkt":"";
+  const done=()=>{ if(!cur) return; const c=cur; cur=null; const F=c.free.filter(n=>!n.pct&&!n.sign);
+    let sh=c.sh, avg=c.avg, mkt=c.mkt, i=0;
+    if(!sh){ i=F.findIndex(n=>!n.dec&&n.v>0); if(i>=0){ sh=F[i]; F.splice(0,i+1); } }
+    if(!avg){ const j=F.findIndex(n=>n.dec); if(j>=0){ avg=F[j]; F.splice(0,j+1); } }
+    if(!mkt){ const j=F.findIndex(n=>n.dec); if(j>=0) mkt=F[j]; }
+    if(!sh||!(sh.v>0)||seen.has(c.sym)) return;
+    let cost=avg?avg.v:0; const r=(mkt&&mkt.dec?mkt.v:0)||(ref&&ref(c.sym))||0;
+    if(avg&&!avg.dec&&cost>=100&&r>0&&Math.abs(cost/100-r)<Math.abs(cost-r)) cost/=100;   // จุดทศนิยมหายตอนอ่านภาพ
+    seen.add(c.sym); out.push({sym:c.sym,shares:sh.v,cost:Math.round(cost*10000)/10000,mkt:mkt?mkt.v:0}); };
+  for(const ln of ocrLines(text)){
+    const toks=ln.split(/\s+/), s=imSym(toks[0],known);
+    if(s){ done(); cur={sym:s,free:[],sh:null,avg:null,mkt:null}; toks.shift(); }
+    if(!cur) continue;
+    let lab=""; toks.forEach(t=>{ const n=ocrNum(t); if(!n){ lab+=t+" "; return; }
+      const r=role(lab); if(r==="x"){ lab=""; return; } if(r&&!cur[r]) cur[r]=n; else if(!r) cur.free.push(n); lab=""; });
+  }
+  done(); return out;
+}
+/* สลิปโอนเงิน/จ่ายบิล → {amt,date,note,ref} */
+const TH_MK=["มค","กพ","มีค","เมย","พค","มิย","กค","สค","กย","ตค","พย","ธค"], EN_MK=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+function slipDate(s){
+  const y4=y=>{ y=+y; if(y<100) y+=y>=40?2500:2000; return y>2400?y-543:y; }, iso=(y,m,d)=>{ const x=new Date(y,m,d); return x.getMonth()===m?x.getFullYear()+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"):""; };
+  let m=s.match(/(\d{1,2})\s*([฀-๿][฀-๿.\s]{1,7}?)\s*(\d{2,4})(?!\d)/);
+  if(m){ const k=TH_MK.indexOf(m[2].replace(/[.\s]/g,"")); if(k>=0) return iso(y4(m[3]),k,+m[1]); }
+  m=s.match(/(\d{1,2})\s*([A-Za-z]{3})[a-z]*\.?,?\s*(\d{2,4})(?!\d)/); if(m){ const k=EN_MK.indexOf(m[2].toLowerCase()); if(k>=0) return iso(y4(m[3]),k,+m[1]); }
+  m=s.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})(?!\d)/); if(m) return iso(y4(m[3]),+m[2]-1,+m[1]);
+  return "";
+}
+function parseSlip(text){
+  const L=ocrLines(text), o={amt:0,date:"",note:"",ref:""};
+  const money=s=>{ const m=s.match(/(\d{1,3}(?:,\d{3})+|\d+)\s?[.,]\s?(\d{2})(?!\d)/); return m?+(m[1].replace(/,/g,"")+"."+m[2]):0; };
+  const NOT=/ค่าธรรมเนียม|fee|คงเหลือ|balance|ยอดเงินคงเหลือ/i;
+  for(const ln of L){ if(NOT.test(ln)) continue; if(/จ.?.?นวน|amount|ยอดเงิน|ยอดโอน|ยอดชำระ|ยอดรวม|total/i.test(ln)){ const v=money(ln); if(v>0){ o.amt=v; break; } } }
+  if(!o.amt){ const c=L.filter(ln=>!NOT.test(ln)&&/บาท|thb|฿/i.test(ln)).map(money).filter(v=>v>0); if(c.length) o.amt=Math.max(...c); }
+  for(const ln of L){ const m=ln.match(/(?:เลขที่รายการ|รหัสอ้างอิง|เลขที่อ้างอิง|รหัสรายการ|transaction\s*(?:id|no)|ref(?:erence)?\s*(?:no|id)?)\.?\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9 ]{7,})/i); if(m){ o.ref=m[1].replace(/\s/g,""); break; } }
+  for(const ln of L){ const d=slipDate(ln); if(d){ o.date=d; break; } }
+  const BAD=/สำเร็จ|จ.?.?นวน|ค่าธรรมเนียม|ธนาคาร|^ธ\.|พร้อมเพย์|promptpay|บาท|เลขที่|รายการ|อ้างอิง|วันที่|บัญชี|สแกน|scan|qr|ref|transfer|successful|โอนเงิน|ชำระ|จาก|ไปยัง|ผู้รับ|ผู้โอน|บันทึกช่วยจำ|memo/i;
+  const names=L.filter(ln=>!/\d/.test(ln)&&ln.replace(/\s/g,"").length>=3&&/^[฀-๿a-zA-Z .()&'"-]+$/.test(ln)&&!BAD.test(ln));
+  o.note=(names.length>=2?names[1]:names[0]||"").slice(0,40);
+  return o;
+}
+
+/* ---------- บันทึกซื้อ/ขาย ---------- */
+function imAssets(){ const o=[];
+  (S.stocks||[]).forEach((s,i)=>s.sym&&o.push({v:"s:"+i,l:"หุ้นปันผล · "+s.sym}));
+  ((S.layers&&S.layers.invest)||[]).forEach((x,i)=>x.sym&&o.push({v:"v:"+i,l:"หุ้นเติบโต · "+x.sym}));
+  return o.concat([{v:"gold",l:"ทองคำ"},{v:"btc",l:"Bitcoin"},{v:"ns",l:"หุ้นตัวใหม่ → หุ้นปันผล"},{v:"nv",l:"หุ้นตัวใหม่ → หุ้นเติบโต (ไทย)"},{v:"nvu",l:"หุ้นตัวใหม่ → หุ้นเติบโต (สหรัฐ)"}]); }
+function trKind(a){
+  const [t,i]=a.split(":");
+  if(t==="s"){ const x=S.stocks[+i]; return x&&{t,x,sym:x.sym,unit:"หุ้น",cur:"฿",n:+x.shares||0,avg:+x.cost||0}; }
+  if(t==="v"){ const x=S.layers.invest[+i]; return x&&{t,x,sym:x.sym,unit:"หุ้น",cur:x.mkt==="us"?"$":"฿",n:+x.shares||0,avg:+x.cost||0}; }
+  if(a==="gold") return {t:a,x:S.gold,sym:"ทองคำ",unit:"บาททอง",cur:"฿",total:true,n:+S.gold.qty||0,tot:+S.gold.cost||0};
+  if(a==="btc") return {t:a,x:S.btc,sym:"Bitcoin",unit:"BTC",cur:"฿",total:true,n:+S.btc.qty||0,tot:+S.btc.cost||0};
+  return {t:a,x:null,sym:"",unit:"หุ้น",cur:a==="nvu"?"$":"฿",n:0,avg:0,isNew:true};
+}
+/* คำนวณผลหลังซื้อ/ขาย: หุ้น = ราคาต่อหุ้น + ค่าคอมฯ · ทอง/BTC = ยอดเงินรวม (รวมค่าธรรมเนียมแล้ว) */
+function trCalc(k,side,q,px,fee){
+  if(!(q>0)||!(px>0)) return null;
+  if(k.total){ if(side==="s"){ if(q>k.n+1e-9) return {err:"ขายเกินจำนวนที่ถือ"}; const out=k.n?k.tot*q/k.n:0; return {n:k.n-q,tot:k.tot-out,pl:px-out}; }
+    return {n:k.n+q,tot:k.tot+px}; }
+  if(side==="s"){ if(q>k.n+1e-9) return {err:"ขายเกินจำนวนที่ถือ"}; return {n:k.n-q,avg:k.avg,pl:q*px-(fee||0)-q*k.avg}; }
+  const n=k.n+q; return {n,avg:(k.n*k.avg+q*px+(fee||0))/n};
+}
+function trSheet(pre){
+  const A=imAssets();
+  openSheet("บันทึกซื้อ/ขาย",[
+    {label:"สินทรัพย์",type:"select",value:pre||A[0].v,options:A},
+    {label:"ชื่อย่อหุ้นตัวใหม่",type:"text",value:"",ph:"เช่น PTT หรือ NVDA"},
+    {label:"รายการ",type:"select",value:"b",options:[{v:"b",l:"ซื้อเพิ่ม"},{v:"s",l:"ขายออก"}]},
+    {label:"จำนวน",value:""},
+    {label:"ราคาต่อหุ้น",value:""},
+    {label:"ค่าคอมมิชชัน + VAT (ไม่ใส่ก็ได้)",value:"",ph:"0",hint:"ดูจากใบยืนยันการซื้อขาย ใส่แล้วต้นทุนเฉลี่ยจะตรงกับแอปโบรกเกอร์"},
+    {label:"วันที่",type:"date",value:isoToday()}
+  ],v=>trApply(v));
+  const box=document.createElement("div"); box.className="trprev"; sheet.querySelector(".btns").before(box);
+  const fld=i=>$("f"+i).closest(".field");
+  const upd=()=>{ const a=$("f0").value, k=trKind(a), side=$("f2").value;
+    fld(1).hidden=!k.isNew; fld(5).hidden=!!k.total; if(k.isNew) $("f2").value="b"; fld(2).hidden=!!k.isNew;
+    fld(3).querySelector("label").textContent=`จำนวน (${k.unit})`;
+    fld(4).querySelector("label").textContent=k.total?(side==="s"?"ยอดเงินที่ได้รับ (บาท)":"ยอดเงินที่จ่ายรวม (บาท)"):`ราคาต่อหุ้น (${k.cur==="$"?"ดอลลาร์":"บาท"})`;
+    const r=trCalc(k,side,num($("f3").value),num($("f4").value),num($("f5").value)), c=k.cur, dp=k.unit==="BTC"?8:k.unit==="บาททอง"?4:0;
+    const q=n=>dp?fmt(n,dp).replace(/0+$/,"").replace(/\.$/,""):fmt(n,0);
+    box.innerHTML=!r?`<span class="small">${k.isNew?"ใส่ชื่อหุ้น จำนวน และราคา":k.total?`ตอนนี้ถือ ${q(k.n)} ${k.unit} · ต้นทุนรวม ฿${fmt(k.tot)}`:`ตอนนี้ถือ ${q(k.n)} หุ้น · ต้นทุนเฉลี่ย ${c}${fmt(k.avg,2)}`}</span>`:
+      r.err?`<span class="down">${r.err} (ถือ ${q(k.n)} ${k.unit})</span>`:
+      side==="s"?`<div>หลังขาย เหลือ <b>${q(r.n)} ${k.unit}</b></div><div>กำไร/ขาดทุนที่ได้จริง <b class="${r.pl>=0?"up":"down"}">${r.pl>=0?"+":"−"}${c}${fmt(Math.abs(r.pl),2)}</b></div>`:
+      k.total?`<div>หลังซื้อ ถือ <b>${q(r.n)} ${k.unit}</b> · ต้นทุนรวม <b>฿${fmt(r.tot)}</b></div><div class="small">ต้นทุนเฉลี่ย ฿${fmt(r.tot/r.n,0)} ต่อ ${k.unit}</div>`:
+      `<div>หลังซื้อ ถือ <b>${q(r.n)} หุ้น</b></div><div>ต้นทุนเฉลี่ยใหม่ <b>${c}${fmt(r.avg,2)}</b>${k.n?` <span class="small">(เดิม ${c}${fmt(k.avg,2)})</span>`:""}</div>`; };
+  [0,1,2,3,4,5].forEach(i=>{ $("f"+i).addEventListener("input",upd); $("f"+i).addEventListener("change",upd); }); upd();
+}
+function trApply(v){
+  let k=trKind(v[0]); const side=k.isNew?"b":v[2], q=v[3], px=v[4], fee=k.total?0:v[5], d=v[6]||isoToday();
+  if(k.isNew){ const sym=String(v[1]||"").toUpperCase().replace(/\.BK$/,"").trim(); if(!sym){ toast("ใส่ชื่อหุ้นก่อน"); return false; }
+    const L=k.t==="ns"?S.stocks:S.layers.invest, i=L.findIndex(x=>x.sym===sym);
+    if(i>=0) k=trKind((k.t==="ns"?"s:":"v:")+i);
+    else{ const x=k.t==="ns"?{sym,shares:0,cost:0,price:0,updated:"",group:""}:{id:uid(),sym,mkt:k.t==="nvu"?"us":"th",shares:0,cost:0,price:0};
+      L.push(x); k=trKind((k.t==="ns"?"s:":"v:")+(L.length-1)); k.added=true; } }
+  const r=trCalc(k,side,q,px,fee);
+  const undo=()=>{ if(k.added) (k.t==="s"?S.stocks:S.layers.invest).pop(); };
+  if(!r){ undo(); toast("ใส่จำนวนและราคาก่อน"); return false; }
+  if(r.err){ undo(); toast(r.err); return false; }
+  if(k.total){ k.x.qty=+r.n.toFixed(k.unit==="BTC"?8:4); k.x.cost=Math.round(r.tot*100)/100; }
+  else{ k.x.shares=+r.n.toFixed(4); k.x.cost=Math.round(r.avg*10000)/10000; }
+  if(!Array.isArray(S.trades)) S.trades=[];
+  S.trades.unshift({id:uid(),d,a:k.sym,side,q,px,fee:fee||0,pl:r.pl!=null?Math.round(r.pl*100)/100:null,cur:k.cur});
+  if(S.trades.length>500) S.trades.length=500;
+  if(!k.total&&!(r.n>0)){ const L=k.t==="s"?S.stocks:S.layers.invest; L.splice(L.indexOf(k.x),1); toast(`ขาย ${k.sym} หมดแล้ว · นำออกจากพอร์ต`); }
+  else toast(side==="s"?`บันทึกขาย ${k.sym} แล้ว`:`บันทึกซื้อ ${k.sym} แล้ว`);
+}
+
+/* ---------- อัปเดตหุ้นทั้งพอร์ต (ตาราง + อ่านจากภาพหน้าจอ) ---------- */
+let IMP=null;
+function impRows(){ const R=[];
+  (S.stocks||[]).forEach((s,i)=>s.sym&&R.push({ref:"s:"+i,sym:s.sym,kind:"s",sh:+s.shares||0,c:+s.cost||0,o:[+s.shares||0,+s.cost||0],st:""}));
+  ((S.layers&&S.layers.invest)||[]).forEach((x,i)=>x.sym&&R.push({ref:"v:"+i,sym:x.sym,kind:x.mkt==="us"?"vu":"v",sh:+x.shares||0,c:+x.cost||0,o:[+x.shares||0,+x.cost||0],st:""}));
+  return R; }
+const IMK={s:"หุ้นปันผล",v:"หุ้นเติบโต",vu:"หุ้นเติบโต (สหรัฐ)"};
+function impPanel(){ if(!IMP) IMP={rows:impRows(),msg:""};
+  const R=IMP.rows, nf=n=>n?String(+n.toFixed(4)):"";
+  openPanel("อัปเดตหุ้นทั้งพอร์ต",`<div class="small" style="line-height:1.6">แก้ตัวเลขในตารางได้เลย หรือให้แอปอ่านจากภาพหน้าจอหน้าพอร์ตในแอปโบรกเกอร์ (Streaming, InnovestX) เลือกได้หลายภาพถ้าเลื่อนจอหลายหน้า</div>
+    <button class="btn" data-do="imocr" style="width:100%;margin-top:10px">📷 อ่านจากภาพหน้าจอ</button>
+    ${IMP.msg?`<div class="imnote">${IMP.msg}</div>`:""}
+    <div class="imt"><div class="imh"><span>หุ้น</span><span>จำนวนหุ้น</span><span>ต้นทุนเฉลี่ย</span></div>
+    ${R.map((r,i)=>`<div class="imr${r.st?" "+r.st:""}"><div class="imn"><b>${esc(r.sym)}</b>
+      ${r.ref?`<span class="small">${IMK[r.kind]}${r.st==="chg"?` · เดิม ${fmt(r.o[0])} @ ${fmt(r.o[1],2)}`:r.st==="miss"?" · ไม่อยู่ในภาพ":""}</span>`:
+        `<select data-imk="${i}">${Object.entries(IMK).map(([k,l])=>`<option value="${k}" ${k===r.kind?"selected":""}>ใหม่ → ${l}</option>`).join("")}<option value="">ไม่เพิ่ม</option></select>`}</div>
+      <input inputmode="decimal" data-imi="${i}:sh" value="${nf(r.sh)}" placeholder="0"><input inputmode="decimal" data-imi="${i}:c" value="${nf(r.c)}" placeholder="0"></div>`).join("")||`<div class="small" style="padding:10px 0">ยังไม่มีหุ้นในพอร์ต · อ่านจากภาพหน้าจอเพื่อเพิ่มทีเดียวทั้งหมด</div>`}</div>
+    <div class="small" style="margin-top:8px">ใส่จำนวนหุ้น 0 = ขายหมด แอปจะนำหุ้นตัวนั้นออกจากพอร์ต · ราคาตลาดยังอัปเดตเองทุกเช้า</div>
+    <button class="btn primary" data-do="imsave" style="width:100%;margin-top:12px">บันทึก</button>`);
+  $("pClose").onclick=()=>{ IMP=null; closeSheet(); };
+}
+function impSync(){ if(!IMP) return; sheet.querySelectorAll("[data-imi]").forEach(e=>{ const [i,f]=e.dataset.imi.split(":"); IMP.rows[+i][f]=num(e.value); });
+  sheet.querySelectorAll("[data-imk]").forEach(e=>{ IMP.rows[+e.dataset.imk].kind=e.value; }); }
+function imKnown(){ return new Set([...Object.keys((MK&&MK.stocks)||{}),...Object.keys((MK&&MK.growth&&MK.growth.stocks)||{}),...heldSyms()]); }
+function imRefPx(sym){ const m=mkStock(sym)||growthOf(sym); return m&&m.price||0; }
+async function impOcr(){ impSync(); const files=await pickImages(); if(!files.length) return impPanel();
+  ocrBusy("อัปเดตหุ้นทั้งพอร์ต","กำลังเตรียมตัวอ่านภาพ…");
+  OCR_P=m=>{ if(m.status&&/load/.test(m.status)) ocrMsg("กำลังโหลดตัวอ่านภาพ…"); };
+  let texts; try{ texts=await ocrRead(files,(i,n)=>ocrMsg(`กำลังอ่านภาพ ${i+1}/${n}…`)); }
+  catch(e){ IMP.msg=`<span class="down">โหลดตัวอ่านภาพไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง</span>`; return impPanel(); }
+  const K=imKnown(), got=[], seen=new Set(); texts.forEach(t=>parsePort(t,K,imRefPx).forEach(p=>{ if(!seen.has(p.sym)){ seen.add(p.sym); got.push(p); } }));
+  if(!got.length){ IMP.msg="อ่านรายการหุ้นจากภาพนี้ไม่ได้ ลองใช้ภาพหน้าพอร์ตที่เห็นชื่อหุ้น จำนวนหุ้น และราคาเฉลี่ยชัด ๆ หรือกรอกเองในตาราง"; return impPanel(); }
+  let ch=0, nw=0;
+  got.forEach(p=>{ const r=IMP.rows.find(x=>x.sym===p.sym);
+    if(r){ const c=p.cost||r.c; if(r.ref&&(Math.abs(r.sh-p.shares)>1e-9||Math.abs(r.c-c)>1e-6)){ r.st="chg"; ch++; } else if(r.ref) r.st=""; r.sh=p.shares; r.c=c; }
+    else{ const g=growthOf(p.sym); IMP.rows.push({ref:"",sym:p.sym,kind:g?(g.mkt==="us"?"vu":"v"):"s",sh:p.shares,c:p.cost,st:"new"}); nw++; } });
+  const miss=IMP.rows.filter(r=>r.ref&&!seen.has(r.sym)); miss.forEach(r=>r.st="miss");
+  IMP.msg=`อ่านได้ ${got.length} ตัว · เปลี่ยน ${ch} · ใหม่ ${nw}${miss.length?` · ไม่อยู่ในภาพ ${miss.length} (ไม่แก้)`:""}<br><b>ตรวจตัวเลขให้ตรงกับแอปโบรกเกอร์ก่อนกดบันทึก</b>`;
+  impPanel();
+}
+function impSave(){ impSync(); const R=IMP.rows, del={s:[],v:[]};
+  R.forEach(r=>{ if(r.ref){ const [t,i]=r.ref.split(":"), x=(t==="s"?S.stocks:S.layers.invest)[+i]; if(!x) return;
+      if(!(r.sh>0)){ del[t].push(+i); return; } x.shares=r.sh; x.cost=r.c; }
+    else if(r.kind&&r.sh>0){ if(r.kind==="s") S.stocks.push({sym:r.sym,shares:r.sh,cost:r.c,price:0,updated:"",group:""});
+      else S.layers.invest.push({id:uid(),sym:r.sym,mkt:r.kind==="vu"?"us":"th",shares:r.sh,cost:r.c,price:0}); } });
+  del.s.sort((a,b)=>b-a).forEach(i=>S.stocks.splice(i,1)); del.v.sort((a,b)=>b-a).forEach(i=>S.layers.invest.splice(i,1));
+  IMP=null; save(); closeSheet(); refresh(); toast("อัปเดตพอร์ตหุ้นแล้ว");
+}
+
+/* ---------- อัปเดตยอดเงินทุกบัญชีในจอเดียว ---------- */
+function balSheet(){
+  const F=[], set=[], up=(o,l)=>o&&o.updated?`อัปเดตล่าสุด ${l||o.updated}`:"";
+  const add=(label,obj,key,hint,after)=>{ F.push({label,value:+obj[key]||0,hint}); set.push(v=>{ if(v!==(+obj[key]||0)){ obj[key]=v; after&&after(obj); } }); };
+  const stamp=o=>{ o.updated=today(); };
+  add("บัญชีดอกเบี้ยสูง (บาท)",S.hi,"balance",up(S.hi),stamp);
+  add("บัญชีออมทรัพย์ปกติ (บาท)",S.normal,"balance",up(S.normal),stamp);
+  (S.jars||[]).forEach(j=>add(`โหล${j.name} (บาท)`,j,"balance"));
+  add("กบข. ยอดสะสมรวม (บาท)",S.gpf,"balance",up(S.gpf)||"ดูยอดจากแอป My GPF",stamp);
+  add("ทองคำที่ถือ (บาททอง)",S.gold,"qty","ซื้อหรือขายทอง ใช้ปุ่ม ซื้อ/ขาย จะคิดต้นทุนให้ด้วย");
+  add("Bitcoin ที่ถือ (BTC)",S.btc,"qty");
+  ((S.layers&&S.layers.trend)||[]).filter(t=>+t.capital||+t.value).forEach(t=>add(`เขียวแดง: ${t.name} มูลค่าตอนนี้ (บาท)`,t,"value",up(t),stamp));
+  const sp=S.layers&&S.layers.spec; if(sp&&(+sp.capUsd||+sp.capital)) add(`Spec: ${sp.name} Equity ตอนนี้ ($)`,sp,"valUsd",up(sp),o=>{ o.usd=true; stamp(o); });
+  openSheet("อัปเดตยอดเงิน",F,v=>{ v.forEach((x,i)=>set[i](x)); toast("อัปเดตยอดเงินแล้ว"); });
+}
+
+/* ---------- รายจ่ายจากสลิป ---------- */
+let SLIP=null;
+function slipCat(m,note){ const spends=m.budget.filter(b=>!b.link); if(!spends.length) return "";
+  if(note){ for(const mm of Object.values(S.salary.months).reverse()) for(const e of (mm.expenses||[])) if(e.note===note&&spends.some(b=>b.id===e.cat)) return e.cat;
+    const b=spends.find(b=>b.name&&note.includes(b.name)); if(b) return b.id; }
+  return spends[0].id; }
+function slipRefs(){ const s=new Set(); Object.values(S.salary.months).forEach(m=>(m.expenses||[]).forEach(e=>e.ref&&s.add(e.ref))); return s; }
+async function slipStart(m){ const files=await pickImages(); if(!files.length) return;
+  ocrBusy("รายจ่ายจากสลิป","กำลังเตรียมตัวอ่านภาพ…");
+  OCR_P=x=>{ if(x.status&&/load/.test(x.status)) ocrMsg("กำลังโหลดตัวอ่านภาพ…"); };
+  let texts; try{ texts=await ocrRead(files,(i,n)=>ocrMsg(`กำลังอ่านสลิป ${i+1}/${n}…`)); }
+  catch(e){ openPanel("รายจ่ายจากสลิป",`<div class="down">โหลดตัวอ่านภาพไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง</div>`); return; }
+  const refs=slipRefs(), seen=new Set(), td=isoToday();
+  SLIP={m,rows:texts.map((t,i)=>{ const p=parseSlip(t), dup=!!p.ref&&(refs.has(p.ref)||seen.has(p.ref)); if(p.ref) seen.add(p.ref);
+    const d=p.date&&p.date<=td&&p.date>shiftMonth(td.slice(0,7),-13)+"-01"?p.date:"";
+    return {amt:p.amt,date:d||td,dOk:!!d,note:p.note,ref:p.ref,cat:slipCat(m,p.note),on:p.amt>0&&!dup,dup,name:files[i].name}; })};
+  slipPanel();
+}
+function slipPanel(){ const {m,rows}=SLIP, spends=m.budget.filter(b=>!b.link), ok=rows.filter(r=>r.amt>0).length;
+  openPanel("รายจ่ายจากสลิป",`<div class="small" style="line-height:1.6">อ่านได้ ${ok}/${rows.length} สลิป · ตรวจยอดและหมวด แล้วกดบันทึก · ภาพถูกอ่านในเครื่องนี้เท่านั้น</div>
+    ${rows.map((r,i)=>`<div class="slr${r.on?"":" off"}"><div class="row"><label class="slc"><input type="checkbox" data-sl="${i}:on" ${r.on?"checked":""}> สลิป ${i+1}</label>
+        ${r.dup?`<span class="tag">บันทึกไปแล้ว</span>`:!r.amt?`<span class="tag">อ่านยอดไม่ได้</span>`:""}</div>
+      <div class="slg"><input inputmode="decimal" data-sl="${i}:amt" value="${r.amt||""}" placeholder="ยอด (บาท)"><input type="date" data-sl="${i}:date" value="${r.date}"></div>
+      <input type="text" data-sl="${i}:note" value="${esc(r.note)}" placeholder="รายละเอียด เช่น ชื่อร้าน">
+      <select data-sl="${i}:cat">${spends.map(b=>`<option value="${b.id}" ${b.id===r.cat?"selected":""}>${esc(b.name)}</option>`).join("")}<option value="" ${r.cat===""?"selected":""}>ไม่ระบุหมวด</option></select>
+      ${r.dOk?"":`<div class="small">ไม่พบวันที่ในสลิป ใช้วันนี้แทน</div>`}</div>`).join("")}
+    <button class="btn primary" data-do="imslipsave" style="width:100%;margin-top:12px">บันทึกรายจ่าย</button>`);
+  sheet.querySelectorAll('[data-sl$=":on"]').forEach(e=>e.onchange=()=>e.closest(".slr").classList.toggle("off",!e.checked));
+}
+function slipSave(){ const {rows}=SLIP; let n=0, t=0;
+  sheet.querySelectorAll("[data-sl]").forEach(e=>{ const [i,f]=e.dataset.sl.split(":"), r=rows[+i]; r[f]=f==="on"?e.checked:f==="amt"?num(e.value):e.value.trim(); });
+  rows.forEach(r=>{ if(!r.on||!(r.amt>0)) return; const d=r.date||isoToday();
+    getMonth(d.slice(0,7)).expenses.push({id:uid(),amt:r.amt,cat:r.cat,note:r.note,date:d,ref:r.ref||undefined}); n++; t+=r.amt; });
+  SLIP=null; if(!n){ toast("ไม่มีรายการที่เลือก"); return; }
+  save(); closeSheet(); refresh(); toast(`บันทึก ${n} รายการ · ฿${fmt(t,t%1?2:0)}`);
+}
+function imAction(a){
+  if(a==="imtr") return trSheet();
+  if(a==="imp"){ IMP=null; return impPanel(); }
+  if(a==="imocr") return impOcr();
+  if(a==="imsave") return impSave();
+  if(a==="imbal") return balSheet();
+  if(a==="imslipsave") return slipSave();
+}
+
 function todayAction(a){
+  if(a.startsWith("im")) return imAction(a);
   if(a.startsWith("bk")) return backupAction(a);
   if(a.startsWith("sy")) return syAction(a);
   if(a.startsWith("tax")) return taxAction(a);
@@ -1899,7 +2193,7 @@ function todayAction(a){
   if(a==="stress") return openPanel("ถ้าเกิดเหตุการณ์แบบในอดีตอีก",stressDetail(v));
   if(a==="vol") return openPanel("ปรับขนาดตามความผันผวน",volSizingSection(v));
 }
-document.addEventListener("click",ev=>{ const t=ev.target.closest("[data-do]"); if(!t||!(t.closest("#pageToday")||t.closest("#sheet")||t.closest("#planCmp")||t.closest("#riskBox")||t.closest("#ls_trend")||t.closest("#ls_spec"))) return;
+document.addEventListener("click",ev=>{ const t=ev.target.closest("[data-do]"); if(!t||!(t.closest("#pageToday")||t.closest("#sheet")||t.closest("#planCmp")||t.closest("#riskBox")||t.closest("#portQuick")||t.closest("#ls_trend")||t.closest("#ls_spec"))) return;
   ev.stopPropagation(); if(t.dataset.do==="dec") decideSheet(t.dataset.ek); else if(t.dataset.do==="layer") goLayer(t.dataset.l); else if(t.dataset.do==="bgo") boardGo(t.dataset.k); else todayAction(t.dataset.do); });
 const VS_CAT={gold:["gold"],stocks:Object.keys(GROUPS),btc:["btc"]};
 function volSizingSection(v){
@@ -2349,7 +2643,7 @@ function renderSalary(){
   </div>
 
   <h2>งบค่าใช้จ่าย</h2>
-  ${tx?`<button class="fab" data-s="addExp">+ บันทึกรายจ่าย</button>`:""}
+  ${tx?`<div class="fabs"><button class="fab" data-s="addExp">+ บันทึกรายจ่าย</button><button class="fab2" data-s="slip">🧾 จากสลิป</button></div>`:""}
   <div class="list" style="margin-top:8px">
     ${spends.map(b=>{const sp=spentBy[b.id]||0, p=+b.amt?sp/b.amt*100:(sp?100:0);
       if(!tx) return `<div class="line" data-s="bud:${b.id}"><span class="t">${esc(b.name)}</span><span class="r money">฿${fmt(b.amt)}<span class="small"> ${pctNet(+b.amt).replace(" · ","· ")}</span></span></div>`;
@@ -2564,6 +2858,7 @@ $("pageSalary").addEventListener("click",ev=>{
   if(a==="addSave"){budgetSheet(m,{id:uid(),name:"",amt:0,link:"hi"});return;}
   if(a==="addSpend"){budgetSheet(m,{id:uid(),name:"",amt:0,link:""});return;}
   if(a==="addExp"){expenseSheet(m,{});return;}
+  if(a==="slip"){slipStart(m);return;}
   if(a==="exp"){const e=m.expenses.find(x=>x.id===id); if(e) expenseSheet(m,e); return;}
 });
 
@@ -2883,7 +3178,7 @@ document.addEventListener("click",e=>{ const g=e.target.closest("[data-go]"); if
 if(!S.seenToday){ S.seenToday=1; S.tab="today"; }  /* เปิดครั้งแรกหลังอัปเดต: พาไปหน้า "วันนี้" */
 snapDaily(); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) snapDaily(); });
 /* ชุดทดสอบอัตโนมัติ (tests/run.js) เรียกสูตรคำนวณผ่าน ?test เท่านั้น */
-if(/[?&]test(&|$)/.test(location.search)) window.__myport={taxOf,taxCalc,twrOf,dietzOf,xirrOf,benchRet,retPeriods,syHash,syCore,syBody,syMergeAuto,syEncrypt,syDecrypt,syDerive,migrate,get S(){ return S; }};
+if(/[?&]test(&|$)/.test(location.search)) window.__myport={parsePort,parseSlip,slipDate,trCalc,ocrRead,taxOf,taxCalc,twrOf,dietzOf,xirrOf,benchRet,retPeriods,syHash,syCore,syBody,syMergeAuto,syEncrypt,syDecrypt,syDerive,migrate,get S(){ return S; }};
 
 if(lkCfg()) lkShow();
 let SY_LAST=0; const syMaybePull=()=>{ if(syOn()&&Date.now()-SY_LAST>20000){ SY_LAST=Date.now(); syPull().then(()=>{ if(S.tab==="today") refresh(); }); } };

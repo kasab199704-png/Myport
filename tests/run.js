@@ -18,7 +18,7 @@ const FIX={tab:"today",seenToday:1,backupAt:new Date().toISOString(),btc:{qty:0.
 
 const srv=http.createServer((q,r)=>{ const f=path.join(ROOT,decodeURIComponent(q.url.split("?")[0]).replace(/^\/$/,"/index.html"));
   if(!f.startsWith(ROOT)) { r.writeHead(403); return r.end(); }
-  fs.readFile(f,(e,d)=>{ if(e){ r.writeHead(404); r.end(); } else { r.writeHead(200,{"Content-Type":f.endsWith(".html")?"text/html; charset=utf-8":"application/json"}); r.end(d); } }); });
+  fs.readFile(f,(e,d)=>{ if(e){ r.writeHead(404); r.end(); } else { r.writeHead(200,{"Content-Type":f.endsWith(".html")?"text/html; charset=utf-8":f.endsWith(".js")?"text/javascript":f.endsWith(".png")?"image/png":"application/json"}); r.end(d); } }); });
 
 srv.listen(0,async()=>{
   const url=`http://localhost:${srv.address().port}/index.html?test`;
@@ -95,6 +95,38 @@ srv.listen(0,async()=>{
   /* 3) ผู้ใช้ใหม่ (ไม่มีข้อมูล) ต้องไม่พัง */
   { const {p,errs}=await page("light",{}); for(const t of ["port","salary","today"]){ await p.click(`.tabs [data-tab=${t}]`); await p.waitForTimeout(100); }
     ok("ผู้ใช้ใหม่เปิดทุกหน้าได้",!errs.length,errs.join(" | ")); await p.context().close(); }
+
+
+  /* 5) ลดการพิมพ์เอง: ตัวแยกข้อความจากภาพ + สูตรซื้อขาย + อ่านภาพจริงด้วยไฟล์ OCR ในแอป */
+  { const {p,errs}=await page("light",FIX);
+    const r=await p.evaluate(async()=>{ const M=window.__myport, o={};
+      const K=new Set(["PTT","KBANK","CPALL","ADVANC","BDMS","GULF","WHART","SCB"]);
+      o.table=M.parsePort("Portfolio\nAccount 1234567-8 - Cash Balance\nSymbol Actual Avg Cost Market %U.PL\nPTT 2,000 33.25 34.00 +2.26%\nKBANK 300 142.50 151.00 +5.96%\nCPALL 1,500 58.75 55.25 -5.96%",K);
+      o.card=M.parsePort("หุ้นในพอร์ต\nGULF มูลค่าตลาด 40,000.00\nจํานวนหุ้น 800\nราคาเฉลี่ย 45.20\nราคาตลาด 4775\nWHART มูลค่าตลาด 32,400.00\nจํานวนหุ้น 3,000\nราคาเฉลี่ย 1140\nราคาตลาด 10-80",K);
+      o.slip=M.parseSlip("โอนเงินสําเร็จ\n9 ธ.ค. 69 12:41 น.\nนาย สมชาย ใจดี\nธ.กสิกรไทย xxx-x-x1234-x\nร้านข้าวมันไก่ป้าแดง\nพร้อมเพย์ xxx-xxx-5678\nเลขที่รายการ: 015343124118 ATF09842\nจานวน: 185.00 บาท\nค่าธรรมเนียม: 0.00 บาท");
+      o.dates=[M.slipDate("09 Dec 2026 12:41"),M.slipDate("1 ม.ค. 2570"),M.slipDate("31/12/26")];
+      o.buy=M.trCalc({n:1500,avg:32},"b",500,34,28.56); o.sell=M.trCalc({n:1000,avg:20},"s",400,25,10); o.over=M.trCalc({n:10,avg:1},"s",11,1,0);
+      o.gold=M.trCalc({total:true,n:4,tot:180000},"s",1,46000);
+      const f=async n=>new File([await (await fetch("tests/fx/"+n)).blob()],n,{type:"image/png"});
+      try{ const t=await M.ocrRead([await f("port-table.png"),await f("slip.png")]); o.ocrPort=M.parsePort(t[0],K); o.ocrSlip=M.parseSlip(t[1]); }catch(e){ o.ocrErr=String(e); }
+      return o; });
+    ok("อ่านพอร์ตแบบตาราง",JSON.stringify(r.table.map(x=>[x.sym,x.shares,x.cost]))===JSON.stringify([["PTT",2000,33.25],["KBANK",300,142.5],["CPALL",1500,58.75]]),JSON.stringify(r.table));
+    ok("อ่านพอร์ตแบบการ์ด + จุดทศนิยมหาย",JSON.stringify(r.card.map(x=>[x.sym,x.shares,x.cost]))===JSON.stringify([["GULF",800,45.2],["WHART",3000,11.4]]),JSON.stringify(r.card));
+    ok("อ่านสลิป: ยอด วันที่ ผู้รับ เลขอ้างอิง",r.slip.amt===185&&r.slip.date==="2026-12-09"&&r.slip.note==="ร้านข้าวมันไก่ป้าแดง"&&r.slip.ref==="015343124118ATF09842",JSON.stringify(r.slip));
+    ok("อ่านวันที่หลายแบบ",JSON.stringify(r.dates)===JSON.stringify(["2026-12-09","2027-01-01","2026-12-31"]),JSON.stringify(r.dates));
+    ok("ซื้อเพิ่ม: ต้นทุนเฉลี่ยรวมค่าคอมฯ",r.buy.n===2000&&near(r.buy.avg,32.51428,1e-5),JSON.stringify(r.buy));
+    ok("ขาย: กำไรที่ได้จริง",r.sell.n===600&&near(r.sell.pl,1990),JSON.stringify(r.sell));
+    ok("ขายเกินที่ถือ = ไม่ยอม",!!r.over.err);
+    ok("ขายทอง: ต้นทุนลดตามสัดส่วน",r.gold.n===3&&r.gold.tot===135000&&r.gold.pl===1000,JSON.stringify(r.gold));
+    ok("OCR ในแอปอ่านภาพพอร์ตได้",!r.ocrErr&&r.ocrPort&&r.ocrPort.length===5&&r.ocrPort[0].sym==="PTT"&&r.ocrPort[0].shares===2000,r.ocrErr||JSON.stringify(r.ocrPort));
+    ok("OCR ในแอปอ่านสลิปได้",!r.ocrErr&&r.ocrSlip&&r.ocrSlip.amt===185,r.ocrErr||JSON.stringify(r.ocrSlip));
+    for(const a of ["imtr","imp","imbal"]){ await p.click(`.tabs [data-tab=port]`); await p.click(`#portQuick [data-do=${a}]`); await p.waitForTimeout(120);
+      ok(`เปิดหน้า ${a} ได้`,!!await p.$("#sheet h3")); await p.click("#sCancel, #pClose"); }
+    await p.click("#portQuick [data-do=imtr]"); await p.fill("#f3","500"); await p.fill("#f4","34"); await p.click("#sSave"); await p.waitForTimeout(100);
+    const st=await p.evaluate(()=>{ const s=window.__myport.S.stocks.find(x=>x.sym==="BDMS"); return [s.shares,s.cost,window.__myport.S.trades.length]; });
+    ok("บันทึกซื้อจากหน้าพอร์ตได้",st[0]===1500&&near(st[1],(1000*22+500*34)/1500,1e-4)&&st[2]===1,JSON.stringify(st));
+    ok("ลดการพิมพ์: ไม่มี error",!errs.length,errs.join(" | "));
+    await p.context().close(); }
 
   /* 4) ผู้ส่งแจ้งเตือน: สร้างข้อความถูกต้อง */
   { const N=await import(path.join(ROOT,"tools","notify.mjs"));
