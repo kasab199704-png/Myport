@@ -313,6 +313,7 @@ body.locked{overflow:hidden}
 .lkin{width:100%;box-sizing:border-box;margin-top:12px;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px}
 .sheet a{color:var(--accent)}
 .rtab{display:grid;gap:9px 6px;font-size:13.5px;align-items:center}.rtab b{font-size:12px;color:var(--muted);font-weight:600;text-align:right}.rtab .rv{text-align:right;font-variant-numeric:tabular-nums}.rtab .rl.k{color:var(--muted)}.rtab .rl.sep{grid-column:1/-1;border-top:1px solid var(--line);height:0}
+.tg{flex:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:background .2s}.tg i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .2s}.tg.on{background:var(--accent)}.tg.on i{left:21px}
 </style>
 </head>
 <body>
@@ -516,7 +517,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.08-7";
+const APP_VERSION = "2026.12.08-8";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -534,7 +535,7 @@ function load(){
   try{const s=JSON.parse(localStorage.getItem(KEY)); if(s) return migrate(Object.assign(structuredClone(DEFAULT),s));}catch(e){}
   return structuredClone(DEFAULT);
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} try{ syTouch(); }catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} try{ syTouch(); ntTouch(); }catch(e){}}
 let S = load();
 
 /* ---------- live data ---------- */
@@ -974,7 +975,7 @@ $("btnSettings").onclick=()=>{
     S.reserveGoal=v[3]; S.fxManual=v[4]||0;
   });
   const f=document.createElement("div"); f.className="field";
-  f.innerHTML=`<button class="btn" style="width:100%;margin-bottom:12px" data-go="horo">🔮 ปฏิทินดวง</button><label>ข้อมูลและความเป็นส่วนตัว</label><button class="btn" style="width:100%" data-do="sy">☁️ ซิงก์ข้ามเครื่อง</button><div class="hint" style="margin-bottom:10px">${esc(syStatus())}</div><button class="btn" style="width:100%" data-do="lk">🔒 PIN ล็อกแอป</button><div class="hint" style="margin-bottom:10px">${esc(lkStatus())}</div><button class="btn" style="width:100%" data-do="bkopen">🛟 สำรอง / กู้คืนข้อมูล</button><div class="hint">${esc(bkStatus())}</div>`;
+  f.innerHTML=`<button class="btn" style="width:100%;margin-bottom:12px" data-go="horo">🔮 ปฏิทินดวง</button><label>ข้อมูลและความเป็นส่วนตัว</label><button class="btn" style="width:100%" data-do="sy">☁️ ซิงก์ข้ามเครื่อง</button><div class="hint" style="margin-bottom:10px">${esc(syStatus())}</div><button class="btn" style="width:100%" data-do="lk">🔒 PIN ล็อกแอป</button><div class="hint" style="margin-bottom:10px">${esc(lkStatus())}</div><button class="btn" style="width:100%" data-do="nt">🔔 การแจ้งเตือน</button><div class="hint" style="margin-bottom:10px">${esc(ntStatus())}</div><button class="btn" style="width:100%" data-do="bkopen">🛟 สำรอง / กู้คืนข้อมูล</button><div class="hint">${esc(bkStatus())}</div>`;
   sheet.insertBefore(f,sheet.querySelector(".btns"));
 };
 
@@ -1210,6 +1211,96 @@ function syAction(a){
     syPut(null); SY_CONFLICT=null; toast("เลิกซิงก์แล้ว"); closeSheet(); refresh(); return; }
   if(a==="sycloud"&&SY_CONFLICT){ const x=SY_CONFLICT; SY_CONFLICT=null; closeSheet(); return syApply(syCfg(),x.sha,x.r); }
   if(a==="sylocal"&&SY_CONFLICT){ const x=SY_CONFLICT, c=syCfg(); SY_CONFLICT=null; syMergeAuto(S,x.r.d,S); save(); c.sha=x.sha; c.hash=""; syPut(c); closeSheet(); toast("ใช้ของเครื่องนี้ · กำลังส่งขึ้นคลาวด์"); return syPush(); }
+}
+
+/* ---------- การแจ้งเตือนในมือถือ (Web Push): แอปบนหน้าจอโฮมรับแจ้งเตือนเหมือนแอปจริง
+   ผู้ส่ง = GitHub Actions ของ repo นี้ (.github/workflows/notify.yml) อ่านการตั้งค่าจาก notify.json ใน repo ข้อมูลส่วนตัว ---------- */
+const NTKEY="myPortfolio.notify", NT_FILE="notify.json";
+const VAPID_PUB="BO-uiZ6xHuGw0Z_z-03Mp8Ah2gnbRpz2t9RHfOI7eEh8IGnhGm7O7CooKc_UVgd3UpzEnBFJvs0ZgJaTU340h18";
+const NT_PREFS=[["sig","สัญญาณเปลี่ยนในของที่ถือ","หุ้นที่ถือ/กติกามวลชนกลัว/ตะกร้าเขียวแดง · เช้าหลังข้อมูลตลาดอัปเดต"],["pay","วันเงินเดือนเข้า","เตือนออมก่อนใช้ แล้วค่อย DCA"],
+  ["cal","เหตุการณ์เศรษฐกิจพรุ่งนี้","เช่น ประชุมเฟด ตัวเลขเงินเฟ้อ"],["rev","สรุปรายเดือน","วันที่ 1 ของเดือน"],["tax","ภาษีปลายปี","ธ.ค. ถ้ายังใช้สิทธิลดหย่อนได้"]];
+let NT_T=null, NT_BUSY=false;
+const ntCfg=()=>{ try{ return JSON.parse(localStorage.getItem(NTKEY))||{}; }catch(e){ return {}; } };
+const ntPut=c=>{ try{ localStorage.setItem(NTKEY,JSON.stringify(c)); }catch(e){} };
+const ntSupported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const ntPrefs=()=>{ const p=S.notify||{}; const o={}; NT_PREFS.forEach(([k])=>o[k]=p[k]!==0); return o; };
+const b64u=s=>{ const p="=".repeat((4-s.length%4)%4); return Uint8Array.from(atob((s+p).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)); };
+/* ข้อมูลที่ส่งให้ผู้ส่งแจ้งเตือน (ไม่เข้ารหัส แต่อยู่ใน repo ส่วนตัว): ชื่อหุ้นที่ถือ · วันเงินเดือน · สรุปภาษี */
+function ntPayload(){
+  const watch=[...new Set([...(S.stocks||[]).filter(s=>+s.shares>0).map(s=>s.sym),...((S.layers&&S.layers.invest)||[]).filter(i=>+i.shares>0).map(i=>i.sym)])].sort();
+  const y=new Date().getFullYear(); let tax=null; try{ const t=taxCalc(y); if(t) tax={y,step:Math.round(t.step),save:Math.round(t.stepSave)}; }catch(e){}
+  return {prefs:ntPrefs(),watch,basket:!!(LV&&LV.trendCap>0),payday:+S.payday||25,tax};
+}
+async function ntFile(c){ const g=await syApi(c,`/contents/${NT_FILE}`); return g?{sha:g.sha,o:JSON.parse(decodeURIComponent(escape(atob(g.content.replace(/\s/g,"")))))}:{sha:"",o:{v:1,subs:[]}}; }
+async function ntWrite(force){
+  const n=ntCfg(), c=syCfg(); if(!n.on||!n.sub||!syOn()||NT_BUSY) return; const p=ntPayload(), h=syHash(JSON.stringify([p,n.sub]));
+  if(!force&&h===n.hash) return; NT_BUSY=true;
+  try{
+    const f=await ntFile(c), subs=(f.o.subs||[]).filter(s=>s.dev!==c.dev&&s.endpoint!==n.sub.endpoint);
+    subs.push(Object.assign({dev:c.dev,at:new Date().toISOString(),ua:/iPhone|iPad/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"อื่น ๆ"},n.sub));
+    const o=Object.assign({v:1,updated:new Date().toISOString(),tz:"Asia/Bangkok"},p,{subs});
+    await syApi(c,`/contents/${NT_FILE}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"notify settings",content:btoa(unescape(encodeURIComponent(JSON.stringify(o,null,1)))),sha:f.sha||undefined})});
+    n.hash=h; n.err=""; n.at=new Date().toISOString(); ntPut(n);
+  }catch(e){ n.err=syErrText(e); ntPut(n); }
+  NT_BUSY=false;
+}
+function ntTouch(){ if(!ntCfg().on) return; clearTimeout(NT_T); NT_T=setTimeout(()=>ntWrite(),8000); }
+async function ntEnable(){
+  if(!ntSupported()) return toast("มือถือ/เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือน");
+  if(isIOS()&&!isStandalone()) return toast("เปิดแอปจากไอคอนบนหน้าจอโฮมก่อน");
+  if(!syOn()) return toast("เชื่อมซิงก์ข้ามเครื่องก่อน");
+  const b=$("ntBtn"); if(b){ b.disabled=true; b.textContent="กำลังเปิด…"; }
+  try{
+    const perm=await Notification.requestPermission(); if(perm!=="granted"){ toast("ไม่ได้รับอนุญาต · เปิดได้ที่ ตั้งค่า iPhone → การแจ้งเตือน"); return ntPanel(); }
+    const reg=await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+    const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+    const n=ntCfg(); n.on=true; n.sub=sub.toJSON(); delete n.hash; ntPut(n); await ntWrite(true);
+    if(ntCfg().err) toast("บันทึกไม่สำเร็จ: "+ntCfg().err);
+    else reg.showNotification("เปิดการแจ้งเตือนแล้ว",{body:"การแจ้งเตือนจากแอปจะขึ้นแบบนี้",icon:"icon-192.png",tag:"myport-test"});
+  }catch(e){ toast("เปิดการแจ้งเตือนไม่สำเร็จ"); }
+  ntPanel();
+}
+async function ntDisable(){
+  const n=ntCfg(), c=syCfg();
+  try{ const reg=await navigator.serviceWorker.getRegistration(); const s=reg&&await reg.pushManager.getSubscription(); if(s) await s.unsubscribe(); }catch(e){}
+  if(syOn()) try{ const f=await ntFile(c); if(f.sha){ f.o.subs=(f.o.subs||[]).filter(s=>s.dev!==c.dev&&(!n.sub||s.endpoint!==n.sub.endpoint));
+    await syApi(c,`/contents/${NT_FILE}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"notify off",content:btoa(unescape(encodeURIComponent(JSON.stringify(f.o,null,1)))),sha:f.sha})}); } }catch(e){}
+  ntPut({}); toast("ปิดการแจ้งเตือนในเครื่องนี้แล้ว"); ntPanel();
+}
+/* เปิดแอปแต่ละครั้ง: ตรวจว่าการสมัครรับแจ้งเตือนยังอยู่ (iPhone อาจเปลี่ยนให้) แล้วอัปเดตการตั้งค่าถ้ามีอะไรเปลี่ยน */
+async function ntCheck(){
+  const n=ntCfg(); if(!n.on||!ntSupported()) return;
+  try{ const reg=await navigator.serviceWorker.register("sw.js");
+    if(Notification.permission!=="granted"){ n.on=false; n.err="การอนุญาตแจ้งเตือนถูกปิด · เปิดใหม่ได้ที่นี่"; ntPut(n); return; }
+    const s=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+    const j=s.toJSON(); if(!n.sub||j.endpoint!==n.sub.endpoint){ n.sub=j; ntPut(n); }
+  }catch(e){}
+  ntWrite();
+}
+function ntStatus(){ const n=ntCfg(); return n.on?(n.err?"มีปัญหา: "+n.err:"เปิดอยู่ในเครื่องนี้"):(n.err||"ปิดอยู่"); }
+function ntPanel(){
+  const n=ntCfg(), p=ntPrefs(), owner=(location.hostname.endsWith("github.io")?location.hostname.split(".")[0]:"ชื่อผู้ใช้");
+  const need=!ntSupported()?"มือถือ/เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือน (iPhone ต้อง iOS 16.4 ขึ้นไป)"
+    :isIOS()&&!isStandalone()?"ต้องเปิดแอปจาก<b>ไอคอนบนหน้าจอโฮม</b>ก่อน iPhone อนุญาตการแจ้งเตือนเฉพาะแอปที่เพิ่มลงหน้าจอโฮม"
+    :!syOn()?"ต้อง<b>เชื่อมซิงก์ข้ามเครื่อง</b>ก่อน (ใช้ที่เก็บเดียวกันส่งการตั้งค่าให้ผู้ส่งแจ้งเตือน)":"";
+  openPanel("การแจ้งเตือน",`<div class="card" style="cursor:default"><div class="row"><b>เครื่องนี้</b><span class="small">${esc(ntStatus())}</span></div>
+      ${need?`<div class="note" style="line-height:1.6">${need}</div>${isIOS()&&!isStandalone()?`<button class="btn" style="width:100%;margin-top:10px" data-do="install">ดูวิธีเพิ่มลงหน้าจอโฮม</button>`:!syOn()&&ntSupported()?`<button class="btn" style="width:100%;margin-top:10px" data-do="sy">ไปเชื่อมซิงก์</button>`:""}`
+       :n.on?`<div class="small" style="margin-top:6px;line-height:1.6">แจ้งเตือนวันละไม่เกิน 1 ครั้ง ช่วงเช้า เฉพาะวันที่มีเรื่อง${n.at?` · อัปเดตการตั้งค่าล่าสุด ${esc(thDate(n.at))}`:""}</div><button class="btn danger" style="width:100%;margin-top:10px" data-do="ntoff">ปิดการแจ้งเตือนในเครื่องนี้</button>`
+       :`<button class="btn primary" style="width:100%;margin-top:10px" data-do="nton" id="ntBtn">เปิดการแจ้งเตือน</button>`}</div>
+    <div class="small" style="margin:14px 0 6px"><b>เรื่องที่จะแจ้ง</b> (ใช้กับทุกเครื่อง)</div>
+    <div class="list">${NT_PREFS.map(([k,t,s])=>`<div class="line full" data-do="ntp_${k}"><div class="row"><span>${t}</span><span class="tg ${p[k]?"on":""}"><i></i></span></div><div class="small" style="margin-top:2px">${s}</div></div>`).join("")}</div>
+    <details class="bkd"><summary>ตั้งค่าผู้ส่งแจ้งเตือนบน GitHub (ทำครั้งเดียว)</summary><div class="small" style="line-height:1.7">
+      ไปที่ repo <b>Myport</b> → Settings → Secrets and variables → Actions → New repository secret แล้วเพิ่ม 2 ตัว:<br>
+      1. <b>VAPID_PRIVATE_KEY</b> = กุญแจที่ได้รับจากผู้ช่วย<br>2. <b>MYPORT_DATA_TOKEN</b> = token ที่อ่าน myport-data ได้ (Contents: Read-only)<br>
+      ทดสอบ: แท็บ Actions → "แจ้งเตือนรายวัน" → Run workflow → ติ๊ก test<br>
+      <a href="https://github.com/${esc(owner)}/Myport/settings/secrets/actions" target="_blank" rel="noopener">เปิดหน้า Secrets</a></div></details>
+    <div class="small" style="margin-top:12px;line-height:1.6;text-align:center">ผู้ส่งเห็นเฉพาะชื่อหุ้นที่ถือ วันเงินเดือน และสรุปภาษี (ไฟล์ notify.json ใน myport-data ส่วนตัว) · ยอดเงินและข้อมูลอื่นยังเข้ารหัสเหมือนเดิม</div>`);
+}
+function ntAction(a){
+  if(a==="nt") return ntPanel();
+  if(a==="nton") return ntEnable();
+  if(a==="ntoff"){ const b=document.querySelector('[data-do="ntoff"]'); if(!b.dataset.c){ b.dataset.c=1; b.textContent="แตะอีกครั้งเพื่อยืนยัน"; return; } return ntDisable(); }
+  if(a.startsWith("ntp_")){ const k=a.slice(4); S.notify=Object.assign({},S.notify||{}); S.notify[k]=ntPrefs()[k]?0:1; save(); return ntPanel(); }
 }
 
 /* ---------- ล็อกแอปด้วย PIN: กันคนอื่นเปิดดูในมือถือ (เก็บแค่ค่าแฮชของ PIN) ---------- */
@@ -1785,6 +1876,7 @@ function todayAction(a){
   if(a.startsWith("sy")) return syAction(a);
   if(a.startsWith("tax")) return taxAction(a);
   if(a.startsWith("lk")) return lkAction(a);
+  if(a.startsWith("nt")) return ntAction(a);
   if(a==="install") return installPanel();
   if(a==="instlater"){ localStorage.setItem(INSTKEY,new Date(Date.now()+14*864e5).toISOString().slice(0,10)); closeSheet(); refresh(); return; }
   const v=catValues();
@@ -2795,7 +2887,7 @@ if(/[?&]test(&|$)/.test(location.search)) window.__myport={taxOf,taxCalc,twrOf,d
 
 if(lkCfg()) lkShow();
 let SY_LAST=0; const syMaybePull=()=>{ if(syOn()&&Date.now()-SY_LAST>20000){ SY_LAST=Date.now(); syPull().then(()=>{ if(S.tab==="today") refresh(); }); } };
-syMaybePull(); window.addEventListener("online",syMaybePull);
+syMaybePull(); window.addEventListener("online",syMaybePull); setTimeout(()=>{ try{ ntCheck(); }catch(e){} },3000);
 document.addEventListener("visibilitychange",()=>{ if(document.hidden){ if(syOn()){ clearTimeout(SY_T); syPush(); } } else syMaybePull(); });
 try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persisted().then(p=>p||navigator.storage.persist()).then(p=>{ BK_PERSIST=!!p; }).catch(()=>{}); }catch(e){}
 ensure(); render(); showTab(["salary","plan","today","port","horo","board"].includes(S.tab)?S.tab:"today"); loadFx(); connect(); loadMarket();
