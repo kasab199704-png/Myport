@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#100f0d" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -75,10 +75,26 @@ h2{font-size:14px;color:var(--muted);font-weight:500;margin:22px 4px 8px}
 .add{width:100%;background:transparent;border:1px dashed var(--line);color:var(--muted);border-radius:14px;padding:12px;font:inherit;cursor:pointer}
 .hide .money{filter:blur(7px)}
 /* modal */
-.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
-.sheet-bg.open{display:flex}
-.sheet{background:var(--card);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:88vh;overflow:auto}
+html{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:10;cursor:pointer}
+.sheet-bg.open{display:flex;animation:bgIn .22s ease}
+.sheet-bg.open .sheet{animation:shUp .3s cubic-bezier(.2,.85,.25,1)}
+.sheet-bg.closing{animation:bgOut .2s ease forwards}
+.sheet-bg.closing .sheet{animation:shDown .2s cubic-bezier(.4,0,1,1) forwards}
+@keyframes bgIn{from{background:rgba(0,0,0,0)}}@keyframes bgOut{to{background:rgba(0,0,0,0)}}
+@keyframes shUp{from{transform:translateY(100%)}}@keyframes shDown{to{transform:translateY(100%)}}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:0;max-height:90vh;max-height:90dvh;display:flex;flex-direction:column;overflow:hidden;cursor:auto;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
 .sheet h3{margin:0 0 14px;font-size:17px}
+.shd{flex:none;padding:8px 16px 10px;touch-action:none}
+.shd .grab{margin:0 auto 10px}
+.shrow{display:flex;align-items:center;gap:12px}
+.shrow h3{flex:1;margin:0;font-size:17px;line-height:1.35}
+.shx{flex:none;width:40px;height:40px;margin:-2px -4px -2px 0;border-radius:50%;border:0;background:var(--card2);color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
+.shx:active{opacity:.7}.shx svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round}
+.shb{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 16px calc(env(safe-area-inset-bottom) + 18px)}
+.shb:has(+.shf){padding-bottom:14px}
+.sheet>.btns.shf{flex:none;margin:0;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);border-top:1px solid var(--line);background:var(--card)}
 .field{margin-bottom:12px}
 .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
 .field input,.field textarea,.field select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px}
@@ -130,7 +146,7 @@ h2{font-size:14px;color:var(--muted);font-weight:500;margin:22px 4px 8px}
 .imn{min-width:0}.imn b{display:block}.imn .small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .imr input,.imr select,.slr input,.slr select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 9px;font:inherit;font-size:16px}
 .imr input{text-align:right}
-.imr select{font-size:13px;padding:5px 6px;margin-top:3px}
+.imr select{font-size:14px;padding:5px 6px;margin-top:3px}
 .imr.chg input,.imr.new input{border-color:var(--accent)}
 .imr.miss{opacity:.55}
 .slr{background:var(--card2);border-radius:14px;padding:10px 12px;margin-top:10px;display:grid;gap:8px}
@@ -194,7 +210,7 @@ details.card summary::-webkit-details-marker{display:none}
 .rings{display:flex;justify-content:space-between;gap:4px}.ring{flex:1;text-align:center;font-size:12px;color:var(--muted)}.ring b{display:block;font-size:14px;color:var(--text)}
 .ring svg{width:100%;max-width:78px;height:auto}
 .m3{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;margin:4px 0 14px}.m3 .k{font-size:11.5px;color:var(--muted)}.m3 .v{font-weight:600;font-size:15px}
-.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 12px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 .go{color:var(--muted);font-weight:400}
 .lhead{display:flex;align-items:center;gap:12px;margin:26px 2px 10px}
 .lhead .li{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;font-size:20px;flex:none;
@@ -548,7 +564,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.09-1";
+const APP_VERSION = "2026.12.09-2";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -912,15 +928,15 @@ $("addTrend").onclick=()=>{ openSheet("เพิ่มสินทรัพย�
 /* ---------- edit sheet ---------- */
 const bg=$("sheetBg"), sheet=$("sheet");
 function openSheet(title, fields, onSave, onDelete){
-  sheet.innerHTML = `<h3>${esc(title)}</h3>` + fields.map((f,i)=>`
+  sheet.innerHTML = shHead(title,"sX") + `<div class="shb" id="shb">` + fields.map((f,i)=>`
     <div class="field"><label for="f${i}">${esc(f.label)}</label>
     ${f.type==="textarea"?`<textarea id="f${i}" ${f.readonly?"readonly":""}>${esc(f.value)}</textarea>`:
     f.type==="select"?`<select id="f${i}">${f.options.map(o=>`<option value="${esc(o.v)}" ${o.v===f.value?"selected":""}>${esc(o.l)}</option>`).join("")}</select>`:
     f.type==="date"?`<input id="f${i}" type="date" value="${esc(f.value)}">`:
     `<input id="f${i}" ${f.type==="text"?'type="text"':'type="text" inputmode="decimal"'} value="${esc(f.value)}" placeholder="${esc(f.ph||"")}">`}
-    ${f.hint?`<div class="hint">${esc(f.hint)}</div>`:""}</div>`).join("") +
-    `<div class="btns">${onDelete?'<button class="btn danger" id="sDel">ลบ</button>':""}<button class="btn" id="sCancel">ยกเลิก</button><button class="btn primary" id="sSave">บันทึก</button></div>`;
-  bg.classList.add("open");
+    ${f.hint?`<div class="hint">${esc(f.hint)}</div>`:""}</div>`).join("") + `</div>` +
+    `<div class="btns shf">${onDelete?'<button class="btn danger" id="sDel">ลบ</button>':""}<button class="btn" id="sCancel">ยกเลิก</button><button class="btn primary" id="sSave">บันทึก</button></div>`;
+  shOpen(); $("sX").onclick=closeSheet;
   const af=fields.findIndex(f=>f.focus); if(af>=0) try{$("f"+af).focus();}catch(e){}
   $("sCancel").onclick=closeSheet;
   $("sSave").onclick=()=>{
@@ -931,8 +947,23 @@ function openSheet(title, fields, onSave, onDelete){
     const b=$("sDel"); if(b.dataset.c){onDelete();save();closeSheet();refresh();} else {b.dataset.c=1;b.textContent="แตะอีกครั้งเพื่อยืนยัน";}
   };
 }
-function closeSheet(){bg.classList.remove("open");}
-bg.addEventListener("click",e=>{if(e.target===bg)closeSheet();});
+/* หน้าต่างย่อยแบบแอปทั่วไป: เลื่อนขึ้นนุ่ม ๆ · ปิดได้ด้วยแตะพื้นหลัง / ปัดลง / ปุ่ม × / Esc */
+let SH_T=0;
+function shHead(title,id){ return `<div class="shd"><div class="grab"></div><div class="shrow"><h3>${esc(title)}</h3><button class="shx" id="${id}" aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>`; }
+function shOpen(){ clearTimeout(SH_T); bg.classList.remove("closing"); sheet.style.transform=""; bg.classList.add("open"); }
+function closeSheet(){ if(!bg.classList.contains("open")||bg.classList.contains("closing")) return;
+  bg.classList.add("closing"); SH_T=setTimeout(()=>{ bg.classList.remove("open","closing"); sheet.style.transform=""; sheet.innerHTML=""; },190); }
+bg.addEventListener("click",e=>{ if(e.target===bg) closeSheet(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&bg.classList.contains("open")) closeSheet(); });
+(()=>{ let y0=0, dy=0, t0=0, drag=false, can=false;
+  sheet.addEventListener("touchstart",e=>{ const b=$("shb"); can=!!e.target.closest(".shd")||!b||b.scrollTop<=0; if(e.target.closest("input,select,textarea")) can=false;
+    y0=e.touches[0].clientY; dy=0; t0=Date.now(); drag=false; },{passive:true});
+  sheet.addEventListener("touchmove",e=>{ if(!can) return; dy=e.touches[0].clientY-y0;
+    if(!drag){ if(dy>8) drag=true; else if(dy<-4){ can=false; return; } else return; }
+    e.preventDefault(); sheet.style.transition="none"; sheet.style.transform=`translateY(${Math.max(0,dy)}px)`; },{passive:false});
+  sheet.addEventListener("touchend",()=>{ if(!drag) return; drag=false; const v=dy/Math.max(1,Date.now()-t0);
+    if(dy>110||(dy>40&&v>0.5)) closeSheet(); else { sheet.style.transition="transform .22s cubic-bezier(.2,.85,.25,1)"; sheet.style.transform=""; setTimeout(()=>sheet.style.transition="",230); } });
+})();
 function num(v){const n=parseFloat(String(v).replace(/[,\s฿$]/g,""));return isFinite(n)?n:0;}
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800);}
 
@@ -1007,7 +1038,7 @@ $("btnSettings").onclick=()=>{
   });
   const f=document.createElement("div"); f.className="field";
   f.innerHTML=`<button class="btn" style="width:100%;margin-bottom:12px" data-go="horo">🔮 ปฏิทินดวง</button><label>ข้อมูลและความเป็นส่วนตัว</label><button class="btn" style="width:100%" data-do="sy">☁️ ซิงก์ข้ามเครื่อง</button><div class="hint" style="margin-bottom:10px">${esc(syStatus())}</div><button class="btn" style="width:100%" data-do="lk">🔒 PIN ล็อกแอป</button><div class="hint" style="margin-bottom:10px">${esc(lkStatus())}</div><button class="btn" style="width:100%" data-do="nt">🔔 การแจ้งเตือน</button><div class="hint" style="margin-bottom:10px">${esc(ntStatus())}</div><button class="btn" style="width:100%" data-do="bkopen">🛟 สำรอง / กู้คืนข้อมูล</button><div class="hint">${esc(bkStatus())}</div>`;
-  sheet.insertBefore(f,sheet.querySelector(".btns"));
+  $("shb").appendChild(f);
 };
 
 /* ---------- สำรองข้อมูล: ไฟล์สำรอง (iCloud/ไฟล์) + จุดย้อนกลับในเครื่อง 7 วัน + เตือนเมื่อไม่ได้สำรองนาน ---------- */
@@ -1759,8 +1790,8 @@ function planCmpHTML(){
     <div class="cta"><button data-do="plan">🎯 ดูแผนละเอียด</button><button class="p" data-do="dca">＋ แบ่งเงิน DCA</button></div></div></div>`;
 }
 function openPanel(title,html){
-  sheet.innerHTML=`<div class="grab"></div><h3>${esc(title)}</h3>${html}<button class="btn" id="pClose" style="width:100%;margin-top:16px">ปิด</button>`;
-  bg.classList.add("open"); sheet.scrollTop=0; $("pClose").onclick=closeSheet;
+  sheet.innerHTML=shHead(title,"pClose")+`<div class="shb" id="shb">${html}</div>`;
+  shOpen(); $("shb").scrollTop=0; $("pClose").onclick=closeSheet;
 }
 function marketDetail(){
   const T=MK.today, st=T.stress; let h=`<div class="small">ข้อมูล ${esc(thDate(MK.updated))}</div>
@@ -2019,7 +2050,7 @@ function trSheet(pre){
     {label:"ค่าคอมมิชชัน + VAT (ไม่ใส่ก็ได้)",value:"",ph:"0",hint:"ดูจากใบยืนยันการซื้อขาย ใส่แล้วต้นทุนเฉลี่ยจะตรงกับแอปโบรกเกอร์"},
     {label:"วันที่",type:"date",value:isoToday()}
   ],v=>trApply(v));
-  const box=document.createElement("div"); box.className="trprev"; sheet.querySelector(".btns").before(box);
+  const box=document.createElement("div"); box.className="trprev"; $("shb").appendChild(box);
   const fld=i=>$("f"+i).closest(".field");
   const upd=()=>{ const a=$("f0").value, k=trKind(a), side=$("f2").value;
     fld(1).hidden=!k.isNew; fld(5).hidden=!!k.total; if(k.isNew) $("f2").value="b"; fld(2).hidden=!!k.isNew;
