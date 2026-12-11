@@ -188,6 +188,8 @@ footer details.rinfo{margin:0 0 6px}footer details.rinfo summary{text-align:cent
 .sec .small{margin:22px 4px 8px}
 /* horoscope page (ข้อมูลดวงอยู่ในเครื่องนี้เท่านั้น) */
 .hz-stars{color:var(--accent);letter-spacing:1px;white-space:nowrap;font-size:14px}
+.hz-stars i{font-style:normal;opacity:.22}
+.hz-stars small{letter-spacing:0;margin-left:6px;color:var(--muted);font-size:12px}
 .hz-big{font-size:24px;font-weight:700;line-height:1.3;margin:4px 0 2px}
 .hz-rows{margin-top:10px;display:grid;gap:8px;font-size:14px;line-height:1.55}
 .hz-rows div{display:grid;grid-template-columns:22px 1fr;gap:6px}
@@ -588,7 +590,7 @@ const LAYERS_DEFAULT = {split:{store:40, invest:40, trend:20}, target:{store:70,
 const PLAN_DEFAULT = {gold:35, cash:10, btc:10, hospital:14, food:12, bank:10, reit:9, goldCap:50, band:5};
 const GROUPS = {hospital:"รพ./ยา", food:"อาหาร/อุปโภค", bank:"ธนาคาร", reit:"REIT/กองทุน"};
 const MKEY = "myPortfolio.market";
-const APP_VERSION = "2026.12.09-3";
+const APP_VERSION = "2026.12.11-1";
 /* ประเภทสินทรัพย์สำหรับมุมมองรวม (พอร์ตหลัก + กบข.) */
 const GPF_CLS = {thstock:"หุ้นไทย", fstock:"หุ้นต่างประเทศ", bond:"ตราสารหนี้", gold:"ทองคำ", prop:"อสังหาฯ/REIT ไทย", cash:"เงินฝาก/เงินสด"};
 const ALL_CLS = Object.assign({}, GPF_CLS, {btc:"Bitcoin"});
@@ -3029,6 +3031,12 @@ const MOON_H = [null,
   [3,"ลาภ เพื่อน สมหวัง","มีลาภ เพื่อนช่วย — เหมาะคุยเครือข่าย"],
   [1,"รายจ่าย พักผ่อน","เหนื่อยสะสม — พักผ่อน ทำบุญ งดใช้จ่ายเกิน"]];
 const STARS = n=>"★".repeat(n);
+/* ดวงรายวัน 1–5 ดาว: เต็ม ★ + จาง ★ ให้เห็นภาพรวมแว้บแรก */
+const DAY_LV=["","ระวังมาก","ไม่ค่อยดี","กลางๆ","ดี","ดีมาก"];
+const STAR5=(n,lbl)=>n?`<span class="hz-stars">${"★".repeat(n)}<i>${"★".repeat(5-n)}</i>${lbl?`<small>${DAY_LV[n]}</small>`:""}</span>`:"";
+const to5=st=>st?st*2-1:0;                              /* ระดับเดิม 1–3 → 1/3/5 */
+function customN(c){ if(!c||!c.rate) return 0; const d=String(c.rate).match(/[1-5]/), k=(String(c.rate).match(/★/g)||[]).length;
+  const n=d?+d[0]:k; if(!n) return 0; return c.r5||d?Math.min(5,n):to5(Math.min(3,n)); }
 function moonSid(t){                                   /* ลองจิจูดจันทร์นิรายนะ (Lahiri โดยประมาณ) */
   const d=t/864e5+2440587.5-2451545, r=Math.PI/180, n=x=>((x%360)+360)%360;
   const L=218.316+13.176396*d, M=134.963+13.064993*d, F=93.272+13.229350*d, D=297.850+12.190749*d, Ms=357.529+0.98560028*d;
@@ -3057,8 +3065,9 @@ function horoDay(dt){                                  /* ดวงของว�
     let t=mid.getTime(); while(Math.floor(moonSid(t)/30)===sg && t-mid.getTime()<80*36e5) t+=36e5;
     o.moon={sign:RASI[sg], h, st:MOON_H[h][0], topic:MOON_H[h][1], tip:MOON_H[h][2], until:new Date(t)}; }
   const sc=[o.role&&o.role.st, o.moon&&o.moon.st].filter(Boolean);
-  o.st=sc.length?Math.max(1,Math.min(3,Math.round(sc.reduce((a,b)=>a+b,0)/sc.length))):0;
-  if(o.custom&&o.custom.rate) o.rate=o.custom.rate; else o.rate=STARS(o.st);
+  /* รวม 2 ส่วน: วัน(ทักษา) 1–3 + จันทร์จร 1–3 → 1–5 (แย่ทั้งคู่ = 1, ดีทั้งคู่ = 5) */
+  o.n=o.role&&o.moon?o.role.st+o.moon.st-1:to5(sc[0]||0);
+  const cn=customN(o.custom); if(cn) o.n=cn;
   return o;
 }
 const TH_WD=["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."];
@@ -3067,22 +3076,22 @@ const sw=c=>`<span class="hz-sw"><i style="background:${c[1]}"></i>${esc(c[0])}<
 function horoStrip(){                                  /* แถบดวงวันนี้ บนหน้า "วันนี้" */
   const o=horoDay(new Date()); if(!o||(!o.role&&!o.moon&&!o.custom)) return "";
   const head=o.custom&&o.custom.title?o.custom.title:o.role?`วัน${o.role.name} — ${o.role.tip}`:`จันทร์จรเรือน ${o.moon.h} — ${o.moon.topic}`;
-  return `<button class="hz-day" data-do="horo"><div class="row"><span class="lbl">🔮 ดวงวันนี้ · ${esc(dLabel(o.date))}</span><span class="hz-stars">${esc(o.rate)}</span></div>
+  return `<button class="hz-day" data-do="horo"><div class="row"><span class="lbl">🔮 ดวงวันนี้ · ${esc(dLabel(o.date))}</span>${STAR5(o.n,1)}</div>
     <div class="hz-dt">${esc(head)}</div>
     ${o.moon?`<div class="small">จันทร์จรเรือน ${o.moon.h} (${esc(o.moon.topic)})${o.custom&&o.custom.title&&o.role?` · วัน${esc(o.role.name)}`:""}</div>`:""}
     ${o.good?`<div class="hz-sws">${o.good.map(g=>sw(g.c)).join("")}<span class="small">· เลี่ยง</span>${sw(o.bad.c)}</div>`:""}</button>`;
 }
 function horoDayDetail(o){
-  let h=`<div class="small">${esc(dLabel(o.date))} ${o.date.getFullYear()+543} · ${esc(o.rate)}</div>`;
+  let h=`<div class="small">${esc(dLabel(o.date))} ${o.date.getFullYear()+543}</div><div style="font-size:22px;margin:4px 0 6px">${STAR5(o.n,1)}</div>`;
   if(o.custom) h+=`<div class="card" style="cursor:default;margin-top:8px">${o.custom.title?`<div style="font-weight:600">${esc(o.custom.title)}</div>`:""}${o.custom.text?`<div class="small" style="line-height:1.6;margin-top:4px">${esc(o.custom.text)}</div>`:""}<div class="small" style="margin-top:6px">📝 จากดวงรายวันที่นำเข้า</div></div>`;
-  if(o.role) h+=`<div class="card" style="cursor:default"><div class="row"><b>วัน${esc(o.role.name)}</b><span class="hz-stars">${STARS(o.role.st)}</span></div>
+  if(o.role) h+=`<div class="card" style="cursor:default"><div class="row"><b>วัน${esc(o.role.name)}</b>${STAR5(to5(o.role.st))}</div>
     <div class="small" style="line-height:1.6;margin-top:2px">วันนี้เป็นวัน${esc(DAY_PL[o.role.pl])} = ตำแหน่ง “${esc(o.role.name)}” (${esc(o.role.about)}) ของคนเกิดวัน${esc(DAY_PL[horoCfg().born])}<br>🎯 ${esc(o.role.tip)}</div></div>`;
-  if(o.moon) h+=`<div class="card" style="cursor:default"><div class="row"><b>จันทร์จรเรือน ${o.moon.h} · ${esc(o.moon.topic)}</b><span class="hz-stars">${STARS(o.moon.st)}</span></div>
+  if(o.moon) h+=`<div class="card" style="cursor:default"><div class="row"><b>จันทร์จรเรือน ${o.moon.h} · ${esc(o.moon.topic)}</b>${STAR5(to5(o.moon.st))}</div>
     <div class="small" style="line-height:1.6;margin-top:2px">ดวงจันทร์อยู่ราศี${esc(o.moon.sign)} (นับจากลัคนา${esc(RASI[horoCfg().lagna])}) ถึงประมาณ ${esc(dLabel(o.moon.until))} ${String(o.moon.until.getHours()).padStart(2,"0")}:00 น.<br>🎯 ${esc(o.moon.tip)}</div></div>`;
   if(o.good) h+=`<div class="card" style="cursor:default"><b>สีมงคล (ตามทักษาวันเกิด)</b><div class="hz-sws">${o.good.map(g=>sw(g.c)+`<span class="small">${esc(g.role)}</span>`).join(" ")}</div>
     <div class="hz-sws"><span class="small">เลี่ยง</span>${sw(o.bad.c)}<span class="small">กาลกิณี</span></div></div>`;
   const cm=horoNow(S.horo); if(cm&&cm.cur) h+=`<div class="card" data-do="horotab"><div class="row"><b>ธีมเดือนนี้: ${esc(cm.m.title)}</b><span class="hz-stars">${esc(cm.m.rate)}</span></div><div class="small">ดูปฏิทินดวงทั้งหมด ›</div></div>`;
-  return h+`<div class="small" style="line-height:1.6">ดวงรายวันคำนวณจากทักษาวันเกิด + ดวงจันทร์จร (ย้ายราศีทุก ~2.5 วัน) เป็นจังหวะประกอบการวางแผน ไม่ใช่คำทำนายตายตัว</div>`;
+  return h+`<div class="small" style="line-height:1.6">ดาวรวม 1–5 = วัน(ทักษา) + จันทร์จร: แย่ทั้งคู่ 1 · ดีทั้งคู่ 5 · ดาวในการ์ดย่อยแต่ละส่วนเทียบสเกลเดียวกัน<br>ดวงรายวันคำนวณจากทักษาวันเกิด + ดวงจันทร์จร (ย้ายราศีทุก ~2.5 วัน) เป็นจังหวะประกอบการวางแผน ไม่ใช่คำทำนายตายตัว</div>`;
 }
 function horoWeek(){
   const out=[]; for(let i=0;i<7;i++){ const dt=new Date(); dt.setDate(dt.getDate()+i); if(i) dt.setHours(12,0,0,0); const o=horoDay(dt); if(o) out.push(o); }
@@ -3090,7 +3099,7 @@ function horoWeek(){
   return `<div class="shead"><b>7 วันข้างหน้า</b><a data-hz="cfg">ตั้งค่า ›</a></div><div class="list">`+out.map((o,i)=>`<div class="line" data-hz="day" data-i="${i}">
     <div class="l"><div class="hz-n">${esc(TH_WD[o.date.getDay()])}<small>${o.date.getDate()} ${esc(TH_MON[o.date.getMonth()])}</small></div>
     <div><div class="t">${esc(o.custom&&o.custom.title?o.custom.title:o.role?"วัน"+o.role.name:"")}${i===0?'<span class="tag">วันนี้</span>':""}</div>
-    <div class="small">${o.moon?`จันทร์เรือน ${o.moon.h} · ${esc(o.moon.topic)}`:""}</div></div></div><span class="hz-stars">${esc(o.rate)}</span></div>`).join("")+`</div>`;
+    <div class="small">${o.moon?`จันทร์เรือน ${o.moon.h} · ${esc(o.moon.topic)}`:""}</div></div></div>${STAR5(o.n)}</div>`).join("")+`</div>`;
 }
 function horoCfgSheet(){
   const C=horoCfg()||{lagna:-1,born:0};
@@ -3098,10 +3107,10 @@ function horoCfgSheet(){
     {label:"ลัคนา",type:"select",value:String(C.lagna),options:[{v:"-1",l:"— ไม่ใช้ —"}].concat(RASI.map((r,i)=>({v:String(i),l:"ราศี"+r})))},
     {label:"วันเกิด",type:"select",value:String(C.born),options:[{v:"0",l:"— ไม่ใช้ —"}].concat([1,2,3,4,8,5,6,7].map(p=>({v:String(p),l:DAY_PL[p]})))},
     {label:"ดวงรายวันเพิ่มเอง (ไม่บังคับ) — บรรทัดละวัน: วันที่ | ดาว | หัวข้อ | รายละเอียด",type:"textarea",
-      value:Object.entries(S.horo.daily||{}).sort().map(([d,x])=>[d,x.rate||"",x.title||"",x.text||""].join(" | ")).join("\n"),
-      hint:"เช่น 2026-12-05 | ★★★ | วันดีเจรจา | คุยเรื่องย้ายกับ ผอ. · เว้นว่างได้ แอปคำนวณให้อยู่แล้ว"}
+      value:Object.entries(S.horo.daily||{}).sort().map(([d,x])=>[d,customN(x)?"★".repeat(customN(x)):"",x.title||"",x.text||""].join(" | ")).join("\n"),
+      hint:"ดาว 1–5 (★★★★ หรือเลข 4) · เช่น 2026-12-05 | ★★★★ | วันดีเจรจา | คุยเรื่องย้ายกับ ผอ. · เว้นว่างได้ แอปคำนวณให้อยู่แล้ว"}
   ],v=>{ S.horo.cfg={lagna:+v[0], born:+v[1]}; const dl={};
-    v[2].split("\n").forEach(l=>{ const p=l.split("|").map(x=>x.trim()); if(/^\d{4}-\d{2}-\d{2}$/.test(p[0])) dl[p[0]]={rate:(p[1]||"").slice(0,5),title:(p[2]||"").slice(0,200),text:(p.slice(3).join(" | ")).slice(0,2000)}; });
+    v[2].split("\n").forEach(l=>{ const p=l.split("|").map(x=>x.trim()); if(/^\d{4}-\d{2}-\d{2}$/.test(p[0])) dl[p[0]]={rate:(p[1]||"").slice(0,5),r5:true,title:(p[2]||"").slice(0,200),text:(p.slice(3).join(" | ")).slice(0,2000)}; });
     S.horo.daily=dl; });
 }
 
